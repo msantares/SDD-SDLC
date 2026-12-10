@@ -1,0 +1,65 @@
+<section class="board" aria-labelledby="board-title">
+  <header class="board__head">
+    <div>
+      <h2 id="board-title">Task board</h2>
+      <p class="board__meta">В работе: {{ remaining() }} из {{ total() }}</p>
+    </div>
+    <button type="button" class="btn btn--ghost" (click)="reset()">Сбросить</button>
+  </header>
+
+  <form class="board__form" (submit)="submit($event)">
+    <label class="visually-hidden" for="new-task">Новая задача</label>
+    <input
+      id="new-task"
+      #titleInput
+      class="board__input"
+      type="text"
+      placeholder="Что нужно сделать?"
+      autocomplete="off"
+      [value]="draft()"
+      (input)="onDraftInput(titleInput.value)"
+    />
+    <button type="submit" class="btn">Добавить</button>
+  </form>
+
+  <div class="board__columns">
+    @for (column of columns; track column.id) {
+      <article class="column" [attr.data-status]="column.id">
+        <h3 class="column__title">
+          {{ column.label }}
+          <span class="column__count">{{ tasksOf(column).length }}</span>
+        </h3>
+
+        <ul class="column__list">
+          @for (task of tasksOf(column); track task.id) {
+            <li class="task">
+              <span class="task__title">{{ task.title }}</span>
+              <span class="task__actions">
+                @if (task.status !== 'done') {
+                  <button
+                    type="button"
+                    class="btn btn--small"
+                    (click)="advance(task)"
+                    [attr.aria-label]="'Перевести в следующий статус: ' + task.title"
+                  >
+                    Далее
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn--danger"
+                  (click)="remove(task.id)"
+                  [attr.aria-label]="'Удалить задачу: ' + task.title"
+                >
+                  Удалить
+                </button>
+              </span>
+            </li>
+          } @empty {
+            <li class="column__empty">Пусто</li>
+          }
+        </ul>
+      </article>
+    }
+  </div>
+</section>

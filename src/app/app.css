@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  gap: 1.5rem;
+}
+
+.shell__title {
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+.shell__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.shell__main {
+  min-width: 0;
+}
+
+.shell__footer {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}

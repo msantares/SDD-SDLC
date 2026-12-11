@@ -1,0 +1,108 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Модель по умолчанию для новых сессий.
+  // Если не задать, OpenCode берёт самую новую модель каталога — сейчас это
+  // Muse Ember 1.1 Free, которая доступна не во всех регионах и может
+  // рвать соединение (ECONNRESET). Big Pickle стабильно работает бесплатно.
+  // ─────────────────────────────────────────────────────────────────────
+  "model": "opencode/big-pickle",
+
+  // Новые сессии стартуют в SDD-оркестраторе (.opencode/agents/sdd-orchestrator.md).
+  "default_agent": "sdd-orchestrator",
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Ограничение доступа к файловой системе.
+  // Всё, что вне проекта (Location) и вне E:\work, запрещено.
+  // Внутри E:\work (любые репозитории) — чтение и правка разрешены.
+  // ─────────────────────────────────────────────────────────────────────
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "external_directory", "resource": "E:/work/*", "effect": "allow" },
+
+    { "action": "read", "resource": "E:/work/*", "effect": "allow" },
+    { "action": "edit", "resource": "E:/work/*", "effect": "allow" },
+
+    // Секреты не читаем и не показываем ни при каких условиях.
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "**/*.pem", "effect": "deny" },
+    { "action": "read", "resource": "**/*.key", "effect": "deny" },
+    { "action": "read", "resource": "**/.npmrc", "effect": "ask" },
+
+    // Shell: по умолчанию спрашиваем. Разрешаем только рутину проекта.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    { "action": "shell", "resource": "npm *", "effect": "allow" },
+    { "action": "shell", "resource": "npx *", "effect": "allow" },
+    { "action": "shell", "resource": "node *", "effect": "allow" },
+    { "action": "shell", "resource": "ng *", "effect": "allow" },
+
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git blame *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch *", "effect": "allow" },
+    { "action": "shell", "resource": "git add *", "effect": "allow" },
+
+    { "action": "shell", "resource": "git commit *", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout *", "effect": "ask" },
+    { "action": "shell", "resource": "git switch *", "effect": "ask" },
+    { "action": "shell", "resource": "git stash *", "effect": "ask" },
+
+    // Необратимые и «выталкивающие» операции запрещены жёстко.
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *", "effect": "deny" },
+    { "action": "shell", "resource": "git rebase *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "del *", "effect": "deny" },
+    { "action": "shell", "resource": "Remove-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "rmdir *", "effect": "deny" },
+  ],
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Провайдеры с бесплатными моделями.
+  // Ключи в файле не храним: положи их в переменные окружения (или подключи
+  // провайдера через /connect). После этого модели появятся в /models.
+  // Квоты, регионы и сроки «бесплатности» задаёт сам провайдер.
+  // ─────────────────────────────────────────────────────────────────────
+  "providers": {
+    // Free-модели с суффиксом :free, напр. google/gemma-4-31b-it:free,
+    // nvidia/nemotron-3.5-lightning:free, meta/muse-ember-1.1:free.
+    "openrouter": {
+      "env": ["OPENROUTER_API_KEY"],
+    },
+    // Free tier Gemini API (AI Studio): gemma-4-31b-it, gemma-4-26b-a4b-it.
+    "google": {
+      "env": ["GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_API_KEY"],
+    },
+    // Free tier: allam-2-7b и быстрые модели в пределах квот Groq.
+    "groq": {
+      "env": ["GROQ_API_KEY"],
+    },
+    // Бесплатные flash-модели: glm-4.7-flash, glm-4.5-flash, glm-4.6v-flash.
+    "zai": {
+      "env": ["ZHIPU_API_KEY"],
+    },
+    // NVIDIA NIM: open-weights модели с нулевой ценой (chat, image, ASR).
+    "nvidia": {
+      "env": ["NVIDIA_API_KEY"],
+    },
+    // ModelScope: Qwen3/GLM open-weights по free tier.
+    "modelscope": {
+      "env": ["MODELSCOPE_API_KEY"],
+    },
+    // Vercel AI Gateway: отдельные модели с ценой 0, напр.
+    // nvidia/nemotron-3.5-lightning-free, meta/muse-ember-1.1.
+    "vercel": {
+      "env": ["AI_GATEWAY_API_KEY"],
+    },
+  },
+
+  // Дополнительные инструкции в дополнение к AGENTS.md (он подхватывается сам).
+  "instructions": [".github/copilot-instructions.md"],
+}

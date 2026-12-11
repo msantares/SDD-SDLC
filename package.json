@@ -2,7 +2,7 @@
   "name": "angular22-sdd-lab",
   "version": "0.1.0",
   "private": true,
-  "description": "Angular 22 sandbox for practicing Spec-Driven Development and AI-PDLC",
+  "description": "Angular 22 sandbox for practicing Spec-Driven Development and AI-SDLC",
   "license": "MIT",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"

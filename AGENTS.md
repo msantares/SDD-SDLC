@@ -5,7 +5,7 @@
 
 ## Что это за проект
 
-Полигон для тренировки Spec-Driven Development (SDD) и AI-PDLC на **Angular 22**.
+Полигон для тренировки Spec-Driven Development (SDD) и AI-SDLC на **Angular 22**.
 Главный артефакт — не код, а спецификация в `specs/`. Код — производная от спеки.
 
 ## Жёсткий порядок работы

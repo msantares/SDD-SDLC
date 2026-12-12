@@ -16,6 +16,30 @@ permissions:
   - action: edit
     resource: 'README.md'
     effect: allow
+  - action: edit
+    resource: 'scripts/**'
+    effect: allow
+  - action: edit
+    resource: 'package.json'
+    effect: allow
+  - action: edit
+    resource: '.opencode/commands/**'
+    effect: allow
+  - action: edit
+    resource: '.opencode/skills/**'
+    effect: allow
+  - action: edit
+    resource: 'AGENTS.md'
+    effect: allow
+  - action: shell
+    resource: 'node scripts/sdd-gate.mjs*'
+    effect: allow
+  - action: shell
+    resource: 'npm run sdd:gate'
+    effect: allow
+  - action: shell
+    resource: 'npm run spec:check'
+    effect: allow
 ---
 
 # Роль

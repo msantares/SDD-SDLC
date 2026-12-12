@@ -1,0 +1,451 @@
+#!/usr/bin/env node
+/**
+ * Validates the state of specs/:
+ * - task checkboxes must form a continuous [x] prefix;
+ * - the status in spec.md must agree with task marks (implemented vs [ ], draft/review vs [x]);
+ * - every AC-N declared in spec.md must be mentioned by a task, literally or inside a range such as `AC-2…AC-6`.
+ *
+ * Structural rules (files, sections, statuses, references) are owned by scripts/spec-check.mjs.
+ *
+ * Usage:
+ *   node scripts/sdd-gate.mjs
+ *   node scripts/sdd-gate.mjs --root <dir>
+ */
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+const STATUS_PATTERN = /^status:\s*([a-z-]+)\s*$/m;
+const SPEC_DIR_PATTERN = /^\d{3}-[a-z0-9][a-z0-9-]*$/;
+const TEMPLATE_DIR = '000-template';
+const TASK_LINE_PATTERN = /^\s*-\s\[([ xX])\]\s+(\d+)\./;
+const RANGE_PATTERNS = [/AC-(\d+)\s*…\s*AC-(\d+)/g, /AC-(\d+)\s*-\s*AC-(\d+)/g];
+const AC_ID_PATTERN = /AC-(\d+)/g;
+const OPEN_QUESTIONS_PATTERN = /^#{1,6}\s+Открытые вопросы/;
+
+const errors = [];
+
+function addError(file, message) {
+  errors.push(`${file}: ${message}`);
+}
+
+function parseRoot(argv) {
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--root') {
+      const value = argv[++i];
+      if (value === undefined) {
+        console.error('✖  --root требует путь к корню');
+        process.exit(1);
+      }
+      return resolve(value);
+    }
+  }
+  return resolve(import.meta.dirname, '..');
+}
+
+function parseTasks(text) {
+  const tasks = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (OPEN_QUESTIONS_PATTERN.test(line)) {
+      break;
+    }
+    const match = TASK_LINE_PATTERN.exec(line);
+    if (match) {
+      tasks.push({ number: match[2], checked: match[1] === 'x' || match[1] === 'X', line });
+    }
+  }
+  return tasks;
+}
+
+function checkTaskOrder(tasks, file) {
+  let seenUnchecked = false;
+  for (const task of tasks) {
+    if (!task.checked) {
+      seenUnchecked = true;
+    } else if (seenUnchecked) {
+      addError(file, `задача ${task.number} отмечена, но предыдущая задача не отмечена`);
+    }
+  }
+}
+
+function checkStatusAgainstTasks(status, tasks, file) {
+  if (status === 'implemented') {
+    const un = tasks.find((task) => !task.checked);
+    if (un) {
+      addError(file, `status "implemented", но есть неотмеченная задача ${un.number}`);
+    }
+  } else if (status === 'draft' || status === 'review') {
+    const checked = tasks.find((task) => task.checked);
+    if (checked) {
+      addError(file, `status "${status}", но есть отмеченная задача ${checked.number}`);
+    }
+  }
+}
+
+function extractAcIds(specText) {
+  const ids = new Set();
+  for (const match of specText.matchAll(AC_ID_PATTERN)) {
+    ids.add(match[1]);
+  }
+  return [...ids].sort((a, b) => Number(a) - Number(b));
+}
+
+function collectMentionedIds(tasks) {
+  const mentioned = new Set();
+  for (const task of tasks) {
+    for (const match of task.line.matchAll(AC_ID_PATTERN)) {
+      mentioned.add(match[1]);
+    }
+    for (const pattern of RANGE_PATTERNS) {
+      for (const match of task.line.matchAll(pattern)) {
+        const from = Number(match[1]);
+        const to = Number(match[2]);
+        for (let n = Math.min(from, to); n <= Math.max(from, to); n++) {
+          mentioned.add(String(n));
+        }
+      }
+    }
+  }
+  return mentioned;
+}
+
+function checkAcCoverage(specText, tasks, file) {
+  const acIds = extractAcIds(specText);
+  const mentioned = collectMentionedIds(tasks);
+  for (const id of acIds) {
+    if (!mentioned.has(id)) {
+      addError(file, `AC-${id} не упомянут задачей`);
+    }
+  }
+}
+
+async function checkPackageJson(root) {
+  const pkgPath = join(root, 'package.json');
+  if (!existsSync(pkgPath)) {
+    return;
+  }
+  let pkg;
+  try {
+    pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
+  } catch {
+    addError(pkgPath, 'не удалось разобрать JSON');
+    return;
+  }
+  const scripts =
+    typeof pkg === 'object' &&
+    pkg !== null &&
+    typeof pkg.scripts === 'object' &&
+    pkg.scripts !== null
+      ? pkg.scripts
+      : {};
+  if (typeof scripts['sdd:gate'] !== 'string' || scripts['sdd:gate'].trim() === '') {
+    addError(pkgPath, 'нет скрипта "sdd:gate"');
+  }
+  const verify = typeof scripts.verify === 'string' ? scripts.verify : '';
+  const steps = verify.split('&&').map((step) => step.trim());
+  const specIndex = steps.indexOf('npm run spec:check');
+  const gateIndex = steps.indexOf('npm run sdd:gate');
+  if (specIndex === -1) {
+    addError(pkgPath, 'в "verify" нет шага "npm run spec:check"');
+  }
+  if (gateIndex === -1) {
+    addError(pkgPath, 'в "verify" нет шага "npm run sdd:gate"');
+  }
+  if (specIndex !== -1 && gateIndex !== -1 && gateIndex !== specIndex + 1) {
+    addError(pkgPath, 'в "verify" шаг "npm run sdd:gate" не сразу после "npm run spec:check"');
+  }
+}
+
+function stripFrontmatter(text) {
+  if (!text.startsWith('---')) {
+    return { frontmatter: '', body: text };
+  }
+  const end = text.indexOf('\n---', 3);
+  if (end === -1) {
+    return { frontmatter: '', body: text };
+  }
+  return { frontmatter: text.slice(3, end), body: text.slice(end + 4) };
+}
+
+function normalizeLine(line) {
+  return line.trim().replace(/\s+/g, ' ');
+}
+
+function isReferenceLine(line) {
+  return line.includes('SKILL.md') || line.includes('AGENTS.md');
+}
+
+function parsePermissions(frontmatter) {
+  const rules = [];
+  let current = null;
+  for (const rawLine of frontmatter.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    const action = /^-\s*action:\s*([a-z]+)\s*$/.exec(line);
+    if (action) {
+      if (current !== null) {
+        rules.push(current);
+      }
+      current = { action: action[1], resource: '', effect: '' };
+      continue;
+    }
+    if (current === null) {
+      continue;
+    }
+    const resource = /^resource:\s*(.+?)\s*$/.exec(line);
+    if (resource) {
+      current.resource = resource[1].replace(/^['"]|['"]$/g, '');
+      continue;
+    }
+    const effect = /^effect:\s*([a-z]+)\s*$/.exec(line);
+    if (effect) {
+      current.effect = effect[1];
+    }
+  }
+  if (current !== null) {
+    rules.push(current);
+  }
+  return rules;
+}
+
+function hasRule(rules, action, resource, effect) {
+  return rules.some(
+    (rule) => rule.action === action && rule.resource === resource && rule.effect === effect,
+  );
+}
+
+const GUARDED_AGENTS = ['sdd-impl.md', 'sdd-test.md', 'sdd-orchestrator.md'];
+const REQUIRED_IMPL_EDITS = [
+  'scripts/**',
+  'package.json',
+  '.opencode/commands/**',
+  '.opencode/skills/**',
+  'AGENTS.md',
+];
+const REQUIRED_IMPL_SHELLS = [
+  'node scripts/sdd-gate.mjs*',
+  'npm run sdd:gate',
+  'npm run spec:check',
+];
+const FORBIDDEN_IMPL_EDITS = ['.opencode/agents/**', 'specs/**'];
+
+function checkImplPermissions(rules, file) {
+  for (const resource of REQUIRED_IMPL_EDITS) {
+    if (!hasRule(rules, 'edit', resource, 'allow')) {
+      addError(file, `нет edit allow на ${resource}`);
+    }
+  }
+  for (const resource of REQUIRED_IMPL_SHELLS) {
+    if (!hasRule(rules, 'shell', resource, 'allow')) {
+      addError(file, `нет shell allow на ${resource}`);
+    }
+  }
+  for (const resource of FORBIDDEN_IMPL_EDITS) {
+    if (hasRule(rules, 'edit', resource, 'allow')) {
+      addError(file, `недопустимый edit allow на ${resource}`);
+    }
+  }
+}
+
+async function checkAgents(root) {
+  const dir = join(root, '.opencode', 'agents');
+  if (!existsSync(dir)) {
+    return;
+  }
+  const entries = (await readdir(dir, { withFileTypes: true })).filter(
+    (entry) => entry.isFile() && entry.name.endsWith('.md'),
+  );
+  if (entries.length === 0) {
+    return;
+  }
+  const specsAllow = [];
+  for (const entry of entries) {
+    const file = join(dir, entry.name);
+    const { frontmatter, body } = stripFrontmatter(await readFile(file, 'utf8'));
+    const rules = parsePermissions(frontmatter);
+    if (GUARDED_AGENTS.includes(entry.name) && !hasRule(rules, 'edit', '*', 'deny')) {
+      addError(file, 'нет правила edit: resource "*", effect "deny"');
+    }
+    if (hasRule(rules, 'edit', 'specs/**', 'allow')) {
+      specsAllow.push(entry.name);
+    }
+    if (entry.name === 'sdd-impl.md') {
+      checkImplPermissions(rules, file);
+    }
+    for (const line of body.split(/\r?\n/)) {
+      if (line.includes('SKILL.md') && !line.includes(SKILL_REFERENCE)) {
+        addError(file, `ссылка на SKILL.md должна вести на ${SKILL_REFERENCE}`);
+      }
+    }
+  }
+  if (specsAllow.join(',') !== 'sdd-spec.md') {
+    addError(
+      join(dir, 'sdd-spec.md'),
+      `только sdd-spec.md должен иметь edit allow на specs/**; найдено: ${specsAllow.join(', ') || 'нет'}`,
+    );
+  }
+}
+
+const COMMAND_FILES = ['sdd.md', 'verify.md', 'review.md', 'spec-check.md'];
+const COMMANDS_WITH_ARG = ['sdd.md', 'review.md'];
+const SKILL_REFERENCE = '.opencode/skills/sdd/SKILL.md';
+
+async function checkCommands(root) {
+  const dir = join(root, '.opencode', 'commands');
+  if (!existsSync(dir)) {
+    return;
+  }
+  const entries = (await readdir(dir, { withFileTypes: true })).filter(
+    (entry) => entry.isFile() && entry.name.endsWith('.md'),
+  );
+  const names = entries.map((entry) => entry.name).sort();
+  const expected = [...COMMAND_FILES].sort();
+  if (names.join(',') !== expected.join(',')) {
+    addError(
+      dir,
+      `команд должно быть ровно ${expected.length}: ${expected.join(', ')}; найдено: ${names.join(', ') || 'нет'}`,
+    );
+  }
+  const skillFile = join(root, SKILL_REFERENCE);
+  const skillBody = existsSync(skillFile)
+    ? stripFrontmatter(await readFile(skillFile, 'utf8')).body
+    : '';
+  const skillLines = new Set(
+    skillBody
+      .split(/\r?\n/)
+      .map(normalizeLine)
+      .filter((line) => line.length >= 40 && !isReferenceLine(line)),
+  );
+  for (const entry of entries) {
+    const file = join(dir, entry.name);
+    const { body } = stripFrontmatter(await readFile(file, 'utf8'));
+    const lines = body.split(/\r?\n/);
+    const content = [...lines];
+    while (content.length > 0 && content[0].trim() === '') {
+      content.shift();
+    }
+    while (content.length > 0 && content[content.length - 1].trim() === '') {
+      content.pop();
+    }
+    if (content.length > 10) {
+      addError(file, `тело команды длиннее 10 строк (${content.length})`);
+    }
+    const numbered = lines.filter((line) => /^\s*\d+[.)]\s+/.test(line)).length;
+    if (numbered >= 3) {
+      addError(file, 'нумерованный алгоритм из 3 и более шагов');
+    }
+    if (COMMANDS_WITH_ARG.includes(entry.name) && !/\$1|\$ARGUMENTS/.test(body)) {
+      addError(file, 'нет $1 или $ARGUMENTS для аргумента');
+    }
+    if (!body.includes(SKILL_REFERENCE)) {
+      addError(file, `нет ссылки на ${SKILL_REFERENCE}`);
+    }
+    for (const line of lines) {
+      const normalized = normalizeLine(line);
+      if (normalized.length >= 40 && !isReferenceLine(normalized) && skillLines.has(normalized)) {
+        addError(file, 'строка дублирует регламент SKILL.md');
+      }
+    }
+  }
+}
+
+const SKILL_HEADINGS = [
+  '## Инварианты',
+  '## Definition of Done',
+  '## Порядок конвейера',
+  '## Шаблон спеки',
+  '## Готовность задачи',
+];
+
+async function checkSkill(root) {
+  const file = join(root, SKILL_REFERENCE);
+  if (!existsSync(file)) {
+    return;
+  }
+  const text = await readFile(file, 'utf8');
+  const { frontmatter, body } = stripFrontmatter(text);
+  if (!/^name:\s*\S+/m.test(frontmatter)) {
+    addError(file, 'нет поля name во frontmatter');
+  }
+  if (!/^description:\s*\S+/m.test(frontmatter)) {
+    addError(file, 'нет поля description во frontmatter');
+  }
+  const lines = body.split(/\r?\n/);
+  for (const heading of SKILL_HEADINGS) {
+    const index = lines.findIndex((line) => line.trim() === heading);
+    if (index === -1) {
+      addError(file, `нет заголовка "${heading}"`);
+      continue;
+    }
+    let filled = false;
+    for (let i = index + 1; i < lines.length; i++) {
+      if (/^#{1,2}\s/.test(lines[i])) {
+        break;
+      }
+      if (lines[i].trim() !== '') {
+        filled = true;
+        break;
+      }
+    }
+    if (!filled) {
+      addError(file, `пустое тело под "${heading}"`);
+    }
+  }
+}
+
+async function validateSpec(root, dirName) {
+  const dir = join(root, 'specs', dirName);
+  const specPath = join(dir, 'spec.md');
+  const tasksPath = join(dir, 'tasks.md');
+  if (!existsSync(specPath) || !existsSync(tasksPath)) {
+    return;
+  }
+  const spec = await readFile(specPath, 'utf8');
+  const tasksText = await readFile(tasksPath, 'utf8');
+  const statusMatch = STATUS_PATTERN.exec(spec);
+  const status = statusMatch ? statusMatch[1] : undefined;
+  const tasks = parseTasks(tasksText);
+  checkTaskOrder(tasks, tasksPath);
+  checkStatusAgainstTasks(status, tasks, specPath);
+  checkAcCoverage(spec, tasks, tasksPath);
+}
+
+function report() {
+  if (errors.length > 0) {
+    for (const line of errors) {
+      console.error(`✖  ${line}`);
+    }
+    console.error(`\nsdd-gate: ошибок ${errors.length}`);
+    process.exit(1);
+  }
+  console.log('✓ sdd-gate: спеки в порядке');
+}
+
+async function main() {
+  const root = parseRoot(process.argv.slice(2));
+  await checkPackageJson(root);
+  await checkSkill(root);
+  await checkAgents(root);
+  await checkCommands(root);
+  const specsDir = join(root, 'specs');
+  let entries;
+  try {
+    entries = await readdir(specsDir, { withFileTypes: true });
+  } catch {
+    addError('specs', `каталог ${specsDir} не найден`);
+    report();
+    return;
+  }
+  const dirNames = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => SPEC_DIR_PATTERN.test(name) && name !== TEMPLATE_DIR);
+  if (dirNames.length === 0) {
+    addError('specs', 'нет ни одной спеки в формате specs/NNN-имя/');
+  }
+  for (const dirName of dirNames) {
+    await validateSpec(root, dirName);
+  }
+  report();
+}
+
+await main();

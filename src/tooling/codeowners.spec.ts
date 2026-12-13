@@ -1,6 +1,7 @@
+// spec: 004
 import { test, expect } from 'vitest';
 
-test('AC-4: CODEOWNERS file exists', async () => {
+test('AC-7: CODEOWNERS file exists', async () => {
   // Проверяем существование файла CODEOWNERS в корне репозитория
   const fs = await import('fs');
   const path = await import('path');
@@ -9,7 +10,7 @@ test('AC-4: CODEOWNERS file exists', async () => {
   expect(fs.existsSync(codeownersPath)).toBe(true);
 });
 
-test('AC-4: CODEOWNERS rules for AGENTS.md', async () => {
+test('AC-7: CODEOWNERS rules for AGENTS.md', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -21,7 +22,7 @@ test('AC-4: CODEOWNERS rules for AGENTS.md', async () => {
   expect(hasRule).toBe(true);
 });
 
-test('AC-4: CODEOWNERS rules for .opencode', async () => {
+test('AC-7: CODEOWNERS rules for .opencode', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -30,7 +31,7 @@ test('AC-4: CODEOWNERS rules for .opencode', async () => {
   expect(hasRule).toBe(true);
 });
 
-test('AC-4: CODEOWNERS rules for scripts', async () => {
+test('AC-7: CODEOWNERS rules for scripts', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -43,7 +44,7 @@ test('AC-4: CODEOWNERS rules for scripts', async () => {
   expect(hasRule).toBeDefined();
 });
 
-test('AC-4: CODEOWNERS rules for package.json', async () => {
+test('AC-7: CODEOWNERS rules for package.json', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -56,7 +57,7 @@ test('AC-4: CODEOWNERS rules for package.json', async () => {
   expect(hasRule).toBeDefined();
 });
 
-test('AC-4: CODEOWNERS rules structure validation', async () => {
+test('AC-7: CODEOWNERS rules structure validation', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -77,7 +78,7 @@ test('AC-4: CODEOWNERS rules structure validation', async () => {
   });
 });
 
-test('AC-4: CODEOWNERS contains required review for AGENTS.md', async () => {
+test('AC-7: CODEOWNERS contains required review for AGENTS.md', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');
@@ -86,7 +87,7 @@ test('AC-4: CODEOWNERS contains required review for AGENTS.md', async () => {
   expect(codeownersContent).toMatch(/\S+\s+@sdd-review/);
 });
 
-test('AC-4: CODEOWNERS protects from self-defense modifications', async () => {
+test('AC-7: CODEOWNERS protects from self-defense modifications', async () => {
   const fs = await import('fs');
 
   const codeownersContent = fs.readFileSync('.github/CODEOWNERS', 'utf8');

@@ -27,6 +27,8 @@ created: 2026-12-12
 - **AC-7.** В `.github/CODEOWNERS` есть правила для `scripts/`, `.opencode/`, `AGENTS.md`, `package.json` (required review).
 - **AC-8.** В `specs/004-agent-model/spec.md` описаны сценарии защиты гейта от правок (CODEOWNERS, разделение sdd-impl на продукт/инфраструктуру, текстовое правило).
 - **AC-9.** В `.github/workflows/ci.yml` e2e job стоит после unit и запускается независимо в CI, а не только внутри verify.
+- **AC-10.** В `.opencode/skills/sdd/SKILL.md` есть раздел «Стоп-условия и эскалация» после «Инварианты» с тремя правилами и триггерами эскалации.
+- **AC-11.** В `AGENTS.md` блок «Чего не делать» ссылается на раздел «Стоп-условия и эскалация».
 
 ## Вне области
 

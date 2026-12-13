@@ -13,7 +13,8 @@
  */
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import { BASELINE_NAME, collectTestFiles, countTests } from './count-tests.mjs';
 
 const STATUS_PATTERN = /^status:\s*([a-z-]+)\s*$/m;
 const SPEC_DIR_PATTERN = /^\d{3}-[a-z0-9][a-z0-9-]*$/;
@@ -21,6 +22,8 @@ const TEMPLATE_DIR = '000-template';
 const TASK_LINE_PATTERN = /^\s*-\s\[([ xX])\]\s+(\d+)\./;
 const RANGE_PATTERNS = [/AC-(\d+)\s*…\s*AC-(\d+)/g, /AC-(\d+)\s*-\s*AC-(\d+)/g];
 const AC_ID_PATTERN = /AC-(\d+)/g;
+const AC_SECTION_PATTERN = /^##\s+Критерии приёмки\s*$/;
+const HEADING_PATTERN = /^##\s+/;
 const OPEN_QUESTIONS_PATTERN = /^#{1,6}\s+Открытые вопросы/;
 
 const errors = [];
@@ -84,10 +87,31 @@ function checkStatusAgainstTasks(status, tasks, file) {
 
 function extractAcIds(specText) {
   const ids = new Set();
-  for (const match of specText.matchAll(AC_ID_PATTERN)) {
+  for (const match of acceptanceSection(specText).matchAll(AC_ID_PATTERN)) {
     ids.add(match[1]);
   }
   return [...ids].sort((a, b) => Number(a) - Number(b));
+}
+
+/**
+ * AC ids are read from the "Критерии приёмки" section only: the same numbers
+ * appear in the context of other specs and must not be counted as this spec's ACs.
+ * Falls back to the whole text when the section is missing (spec-check.mjs rejects that).
+ */
+function acceptanceSection(specText) {
+  const lines = specText.split(/\r?\n/);
+  const start = lines.findIndex((line) => AC_SECTION_PATTERN.test(line));
+  if (start === -1) {
+    return specText;
+  }
+  const collected = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    if (HEADING_PATTERN.test(lines[i])) {
+      break;
+    }
+    collected.push(lines[i]);
+  }
+  return collected.join('\n');
 }
 
 function collectMentionedIds(tasks) {
@@ -452,6 +476,155 @@ async function validateSpec(root, dirName) {
   checkAcCoverage(spec, tasks, tasksPath);
 }
 
+const SPEC_DECLARATION_PATTERN = /^[	 ]*\/\/[	 ]*spec:[	 ]*([0-9,\s]+)$/gm;
+const TEST_TITLE_PATTERN =
+  /(?:\bit|\btest|\bdescribe)(?:\.[A-Za-z]+)*\s*(?:\([^)]*\)\s*)?\(\s*(?:`([^`]*)`|'([^']*)'|"([^"]*)")/g;
+
+function extractSpecDeclarations(text) {
+  const ids = [];
+  const head = text.split(/\r?\n/).slice(0, 20).join('\n');
+  for (const match of head.matchAll(SPEC_DECLARATION_PATTERN)) {
+    for (const id of match[1].split(',')) {
+      const trimmed = id.trim();
+      if (trimmed !== '' && !ids.includes(trimmed)) {
+        ids.push(trimmed);
+      }
+    }
+  }
+  return ids;
+}
+
+function extractTestAcIds(text) {
+  const ids = new Set();
+  for (const match of text.matchAll(TEST_TITLE_PATTERN)) {
+    const title = match[1] ?? match[2] ?? match[3] ?? '';
+    for (const ac of title.matchAll(AC_ID_PATTERN)) {
+      ids.add(ac[1]);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * AC ↔ test: every AC of a spec must be mentioned in a test title of a file
+ * that declares this spec, and every AC label in a test must exist in its spec.
+ * Skipped for fixture roots that contain no test files at all.
+ */
+async function checkAcTestLinks(root, dirNames) {
+  const specs = [];
+  for (const dirName of dirNames) {
+    const specPath = join(root, 'specs', dirName, 'spec.md');
+    if (!existsSync(specPath)) {
+      continue;
+    }
+    specs.push({
+      dirName,
+      id: dirName.slice(0, 3),
+      acIds: extractAcIds(await readFile(specPath, 'utf8')),
+    });
+  }
+
+  const testFiles = await collectTestFiles(root);
+  if (testFiles.length === 0) {
+    return;
+  }
+
+  const covered = new Map();
+  for (const file of testFiles) {
+    const rel = relative(root, file).replaceAll('\\', '/');
+    const text = await readFile(file, 'utf8');
+    const declared = extractSpecDeclarations(text);
+    const acIds = extractTestAcIds(text);
+
+    if (acIds.length === 0) {
+      if (declared.length > 0) {
+        addError(rel, 'объявлена спека, но в названиях тестов нет ни одной AC-метки');
+      }
+      continue;
+    }
+    if (declared.length === 0) {
+      addError(rel, 'есть AC-метки, но нет объявления "// spec: NNN"');
+      continue;
+    }
+
+    if (declared.length > 1) {
+      addError(
+        rel,
+        `файл объявляет ${declared.length} спеки (${declared.join(', ')}), допустима одна`,
+      );
+      continue;
+    }
+
+    const spec = specs.find((candidate) => candidate.id === declared[0]);
+    if (spec === undefined) {
+      addError(rel, `объявление ведёт на несуществующую спеку ${declared[0]}`);
+      continue;
+    }
+    for (const id of acIds) {
+      if (!spec.acIds.includes(id)) {
+        addError(rel, `фантомная метка AC-${id}: нет в specs/${spec.dirName}`);
+      }
+    }
+    const seen = covered.get(spec.dirName) ?? new Set();
+    for (const id of acIds) {
+      seen.add(id);
+    }
+    covered.set(spec.dirName, seen);
+  }
+
+  for (const spec of specs) {
+    const seen = covered.get(spec.dirName) ?? new Set();
+    for (const id of spec.acIds) {
+      if (!seen.has(id)) {
+        addError(`specs/${spec.dirName}/spec.md`, `AC-${id} не упомянут ни в одном тесте`);
+      }
+    }
+  }
+}
+
+/**
+ * The test-count baseline is the floor for the number of tests per file:
+ * a file may not lose tests and may not be deleted without updating the baseline.
+ * Skipped while scripts/test-count-baseline.json does not exist.
+ */
+async function checkTestCountBaseline(root) {
+  const baselinePath = join(root, 'scripts', BASELINE_NAME);
+  if (!existsSync(baselinePath)) {
+    return;
+  }
+
+  let baseline;
+  try {
+    baseline = JSON.parse(await readFile(baselinePath, 'utf8'));
+  } catch {
+    addError(baselinePath, 'не удалось разобрать JSON');
+    return;
+  }
+  if (typeof baseline !== 'object' || baseline === null || Array.isArray(baseline)) {
+    addError(baselinePath, 'ожидался объект вида {"путь": число}');
+    return;
+  }
+
+  const actual = new Map();
+  for (const file of await collectTestFiles(root)) {
+    actual.set(
+      relative(root, file).replaceAll('\\', '/'),
+      countTests(await readFile(file, 'utf8')),
+    );
+  }
+
+  for (const [file, expected] of Object.entries(baseline)) {
+    const found = actual.get(file);
+    if (found === undefined) {
+      addError(baselinePath, `${file} удалён, но есть в baseline`);
+      continue;
+    }
+    if (typeof expected !== 'number' || found < expected) {
+      addError(baselinePath, `${file}: тестов ${found}, в baseline ${expected}`);
+    }
+  }
+}
+
 function report() {
   if (errors.length > 0) {
     for (const line of errors) {
@@ -489,6 +662,8 @@ async function main() {
   for (const dirName of dirNames) {
     await validateSpec(root, dirName);
   }
+  await checkAcTestLinks(root, dirNames);
+  await checkTestCountBaseline(root);
   report();
 }
 

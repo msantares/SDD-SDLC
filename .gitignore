@@ -13,6 +13,10 @@
 /blob-report
 /playwright/.cache
 
+# Mutation testing
+/stryker
+/reports
+
 # Environments and local data
 .env
 .env.*

@@ -1,7 +1,7 @@
 ---
 description: Оркестратор SDD/SDLC. Проверяет порядок «сначала спека» и делегирует реализацию, тесты, ревью и проверки субагентам sdd-*.
 mode: primary
-model: ollama/qwen3.5:9b
+model: ollama/gemma4:12b-it-qat
 steps: 20
 permissions:
   - action: edit

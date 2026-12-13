@@ -1,3 +1,4 @@
+// spec: 006
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 

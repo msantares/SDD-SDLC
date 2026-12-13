@@ -1,7 +1,7 @@
 ---
 description: Пишет и ведёт specs/NNN-*/spec.md, plan.md и tasks.md по шаблону specs/000-template. Никогда не пишет код приложения.
 mode: subagent
-model: ollama/qwen3.5:9b
+model: ollama/gemma4:12b-it-qat
 steps: 20
 permissions:
   - action: edit

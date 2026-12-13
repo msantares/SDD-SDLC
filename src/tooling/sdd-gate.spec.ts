@@ -1,3 +1,4 @@
+// spec: 002
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -203,7 +204,7 @@ describe('sdd-gate', () => {
     }
   });
 
-  it('fails when a checked task follows an unchecked one', () => {
+  it('AC-1: fails when a checked task follows an unchecked one', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -219,7 +220,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('задача 2');
   });
 
-  it('accepts a checked prefix followed by unchecked tasks', () => {
+  it('AC-1: accepts a checked prefix followed by unchecked tasks', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -232,7 +233,7 @@ describe('sdd-gate', () => {
     expect(runGate(root).status).toBe(0);
   });
 
-  it('fails for status implemented when a task is unchecked', () => {
+  it('AC-2: fails for status implemented when a task is unchecked', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -248,7 +249,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('неотмеченная задача 1');
   });
 
-  it.each(['draft', 'review'])('fails for status %s when a task is checked', (status) => {
+  it.each(['draft', 'review'])('AC-3: fails for status %s when a task is checked', (status) => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -264,7 +265,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain(`status "${status}"`);
   });
 
-  it('fails when an acceptance criterion is not mentioned by any task', () => {
+  it('AC-4: fails when an acceptance criterion is not mentioned by any task', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -280,7 +281,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('AC-2');
   });
 
-  it.each(['AC-2…AC-6', 'AC-2-AC-6'])('accepts range %s as coverage', (range) => {
+  it.each(['AC-2…AC-6', 'AC-2-AC-6'])('AC-4: accepts range %s as coverage', (range) => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -300,7 +301,7 @@ describe('sdd-gate', () => {
     expect(runGate(root).status).toBe(0);
   });
 
-  it('skips the specs/000-template directory', () => {
+  it('AC-4: skips the specs/000-template directory', () => {
     const root = createRoot([
       {
         dir: '000-template',
@@ -319,7 +320,7 @@ describe('sdd-gate', () => {
     expect(runGate(root).status).toBe(0);
   });
 
-  it('fails when the sdd:gate script is missing', () => {
+  it('AC-5: fails when the sdd:gate script is missing', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -340,7 +341,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('sdd:gate');
   });
 
-  it('fails when verify does not run sdd:gate right after spec:check', () => {
+  it('AC-5: fails when verify does not run sdd:gate right after spec:check', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -365,7 +366,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('не сразу после');
   });
 
-  it('accepts a valid package.json structure', () => {
+  it('AC-5: accepts a valid package.json structure', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -388,7 +389,7 @@ describe('sdd-gate', () => {
     expect(runGate(root).status).toBe(0);
   });
 
-  it('skips package.json checks when the file is absent', () => {
+  it('AC-5: skips package.json checks when the file is absent', () => {
     const root = createRoot([
       {
         dir: '001-fixture',
@@ -401,11 +402,11 @@ describe('sdd-gate', () => {
     expect(runGate(root).status).toBe(0);
   });
 
-  it('accepts a valid project structure', () => {
+  it('AC-6: accepts a valid project structure', () => {
     expect(runGate(createStructuredRoot()).status).toBe(0);
   });
 
-  it('accepts a command body with exactly 10 lines', () => {
+  it('AC-6: accepts a command body with exactly 10 lines', () => {
     const body = Array.from({ length: 9 }, (_, index) => `Строка ${index + 1}.`);
     body.push(SKILL_LINK);
     const root = createStructuredRoot({
@@ -416,7 +417,7 @@ describe('sdd-gate', () => {
   });
 
   it.each(['sdd-impl.md', 'sdd-test.md', 'sdd-orchestrator.md'])(
-    'fails when %s has no deny-all edit rule',
+    'AC-6: fails when %s has no deny-all edit rule',
     (name) => {
       const permissionLines =
         name === 'sdd-impl.md'
@@ -434,7 +435,7 @@ describe('sdd-gate', () => {
     },
   );
 
-  it('fails when a non-spec agent may edit specs', () => {
+  it('AC-7: fails when a non-spec agent may edit specs', () => {
     const root = createStructuredRoot({
       '.opencode/agents/sdd-test.md': agentFile([...DENY_EDIT_ALL, ...SPEC_RULES.slice(3)]),
     });
@@ -445,7 +446,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('specs/**');
   });
 
-  it('fails when sdd-impl lacks a required permission', () => {
+  it('AC-15: fails when sdd-impl lacks a required permission', () => {
     const permissionLines = IMPL_RULES.filter((line) => line !== "    resource: 'AGENTS.md'");
     const root = createStructuredRoot({
       '.opencode/agents/sdd-impl.md': agentFile(permissionLines),
@@ -457,7 +458,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('AGENTS.md');
   });
 
-  it('fails when sdd-impl may edit agents or specs', () => {
+  it('AC-8: fails when sdd-impl may edit agents or specs', () => {
     const permissionLines = [
       ...IMPL_RULES,
       '  - action: edit',
@@ -474,7 +475,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('недопустимый edit allow');
   });
 
-  it('fails when an old command file is present', () => {
+  it('AC-9: fails when an old command file is present', () => {
     const root = createStructuredRoot({
       '.opencode/commands/task-next.md': commandFile(['Старое.', '', SKILL_LINK]),
     });
@@ -485,7 +486,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('команд должно быть ровно 4');
   });
 
-  it('fails when a command body is longer than 10 lines', () => {
+  it('AC-10: fails when a command body is longer than 10 lines', () => {
     const longBody = Array.from({ length: 11 }, (_, index) => `Строка ${index + 1}.`);
     longBody.push(SKILL_LINK);
     const root = createStructuredRoot({
@@ -498,7 +499,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('длиннее 10 строк');
   });
 
-  it('fails when a command contains a numbered algorithm', () => {
+  it('AC-13: fails when a command contains a numbered algorithm', () => {
     const root = createStructuredRoot({
       '.opencode/commands/verify.md': commandFile([
         '1. Первый',
@@ -515,7 +516,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('нумерованный алгоритм');
   });
 
-  it('fails when a command has no SKILL.md reference', () => {
+  it('AC-11: fails when a command has no SKILL.md reference', () => {
     const root = createStructuredRoot({
       '.opencode/commands/spec-check.md': commandFile(['Прогони `npm run spec:check`.']),
     });
@@ -526,7 +527,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('нет ссылки');
   });
 
-  it('fails when a command duplicates a regulation line', () => {
+  it('AC-11: fails when a command duplicates a regulation line', () => {
     const root = createStructuredRoot({
       '.opencode/commands/verify.md': commandFile([
         '- Сначала спека, потом код, иначе реализация не начинается.',
@@ -541,7 +542,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('дублирует регламент');
   });
 
-  it('fails when SKILL.md lacks a required heading', () => {
+  it('AC-12: fails when SKILL.md lacks a required heading', () => {
     const brokenSkill = VALID_SKILL.replace('## Готовность задачи', '## Другое');
     const root = createStructuredRoot({
       '.opencode/skills/sdd/SKILL.md': brokenSkill,
@@ -553,7 +554,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('Готовность задачи');
   });
 
-  it('fails when a command requiring an argument has no $1', () => {
+  it('AC-12: fails when a command requiring an argument has no $1', () => {
     const root = createStructuredRoot({
       '.opencode/commands/review.md': commandFile(['Проверь дифф.', '', SKILL_LINK]),
     });
@@ -564,7 +565,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('$1');
   });
 
-  it('fails when a SKILL.md heading has an empty body', () => {
+  it('AC-12: fails when a SKILL.md heading has an empty body', () => {
     const emptySkill = VALID_SKILL.replace('- Критерий выполнен.', '');
     const root = createStructuredRoot({
       '.opencode/skills/sdd/SKILL.md': emptySkill,
@@ -576,7 +577,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('пустое тело');
   });
 
-  it('fails when an agent references a foreign SKILL.md', () => {
+  it('AC-14: fails when an agent references a foreign SKILL.md', () => {
     const agentWithForeignLink = [
       '---',
       'description: Fixture agent',
@@ -597,7 +598,7 @@ describe('sdd-gate', () => {
     expect(result.stderr).toContain('должна вести');
   });
 
-  it('accepts an agent that references the regulation by full path', () => {
+  it('AC-14: accepts an agent that references the regulation by full path', () => {
     const agentWithLink = [
       '---',
       'description: Fixture agent',

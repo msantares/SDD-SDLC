@@ -21,6 +21,8 @@
     "e2e:ui": "playwright test --ui",
     "spec:check": "node scripts/spec-check.mjs",
     "sdd:gate": "node scripts/sdd-gate.mjs",
+    "test:count": "node scripts/count-tests.mjs",
+    "mutation": "stryker run",
     "verify": "npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run build"
   },
   "dependencies": {
@@ -39,6 +41,8 @@
     "@angular/compiler-cli": "22.3.3",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "angular-eslint": "22.8.0",

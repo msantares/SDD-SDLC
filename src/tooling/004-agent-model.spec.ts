@@ -1,3 +1,4 @@
+// spec: 004
 import { test, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -151,8 +152,10 @@ test('AC-10: SKILL.md has Stop Conditions and Escalation section after Invariant
   expect(content).toContain('## Стоп-условия и эскалация');
 
   const skillLines = content.split('\n');
-  const invariantsIndex = skillLines.findIndex(line => line.trim() === '## Инварианты');
-  const escalationIndex = skillLines.findIndex(line => line.trim() === '## Стоп-условия и эскалация');
+  const invariantsIndex = skillLines.findIndex((line) => line.trim() === '## Инварианты');
+  const escalationIndex = skillLines.findIndex(
+    (line) => line.trim() === '## Стоп-условия и эскалация',
+  );
 
   // Раздел должен идти после Инвариантов
   expect(escalationIndex).toBeGreaterThan(invariantsIndex);
@@ -165,12 +168,6 @@ test('AC-10: SKILL.md has Stop Conditions and Escalation section after Invariant
   expect(rule1 && rule2 && rule3).toBe(true);
 
   // Проверяем буллет-поинты эскалации (задача на 2+ файлах, непроверяемый AC, e2e/окружение)
-  const triggers = [
-    /задача.*2[\s…]+файла|2[\s…]+file/i,
-    /AC.*не проходит тестом/i,
-    /проверка.*е2e\/окружен/i,
-  ];
-
   expect(content).toMatch(/[\s…]- задачу.*/);
   expect(content).toContain('2+ файла');
   expect(content).toContain('AC не проходит тестом');
@@ -185,13 +182,17 @@ test('AC-11: AGENTS.md has reference to escalation section and minimal reminder 
 
   // Проверяем ссылку на раздел в SKILL.md после блока «Чего не делать»
   const agentsLines = content.split('\n');
-  const dontDoBlockIndex = agentsLines.findIndex(line => line.trim() === '## Чего не делать');
+  const dontDoBlockIndex = agentsLines.findIndex((line) => line.trim() === '## Чего не делать');
 
   expect(dontDoBlockIndex).not.toBe(-1);
 
   // Ищем текст упоминания в блоке после «Чего не делать» (до конца файла или до следующего заголовка)
-  const blockEnd = agentsLines.findIndex((line, idx) => idx > dontDoBlockIndex && line.trim().startsWith('##'));
-  const blockContent = agentsLines.slice(dontDoBlockIndex + 1, blockEnd > -1 ? blockEnd : undefined).join('\n');
+  const blockEnd = agentsLines.findIndex(
+    (line, idx) => idx > dontDoBlockIndex && line.trim().startsWith('##'),
+  );
+  const blockContent = agentsLines
+    .slice(dontDoBlockIndex + 1, blockEnd > -1 ? blockEnd : undefined)
+    .join('\n');
 
   expect(blockContent).toContain('Стоп-условия и эскалация');
   expect(blockContent).toMatch(/там|SKILL/i);

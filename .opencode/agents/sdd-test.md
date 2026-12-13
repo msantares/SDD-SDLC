@@ -1,8 +1,8 @@
 ---
 description: Пишет unit- и e2e-тесты под критерии приёмки текущей задачи SDD. Не ослабляет и не удаляет существующие тесты.
 mode: subagent
-model: ollama/qwen3.5:9b
-steps: 25
+model: ollama/gemma4:12b-it-qat
+steps: 40
 permissions:
   - action: edit
     resource: '*'

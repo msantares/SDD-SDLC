@@ -1,7 +1,7 @@
 ---
 description: Проверяет рабочий дифф на соответствие спеке и AGENTS.md, ничего не меняет. Отчёт с находками по важности.
 mode: subagent
-model: ollama/qwen3.5:9b
+model: ollama/gemma4:12b-it-qat
 steps: 12
 permissions:
   - action: edit

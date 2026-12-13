@@ -1,5 +1,88 @@
-import { resolve } from 'node:path';
-import { readFileSync as fsReadFileSync } from 'node:fs';
+// spec: 003
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readFileSync as fsReadFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+
+const gatePath = resolve(process.cwd(), 'scripts', 'sdd-gate.mjs');
+const roots: string[] = [];
+
+/** Creates a fixture root containing only the given files. */
+function createRoot(files: Readonly<Record<string, string>>): string {
+  const root = mkdtempSync(join(tmpdir(), 'docs-gate-'));
+  roots.push(root);
+  for (const [relPath, content] of Object.entries(files)) {
+    const file = join(root, relPath);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+  return root;
+}
+
+function runGate(root: string): { readonly status: number | null; readonly stderr: string } {
+  const result = spawnSync(process.execPath, [gatePath, '--root', root], { encoding: 'utf8' });
+  return { status: result.status, stderr: String(result.stderr ?? '') };
+}
+
+const SHARED_LINE = '- Правило регламента, которое занимает больше сорока символов.';
+
+const SKILL_WITH_LINE = [
+  '---',
+  'name: sdd',
+  'description: Fixture skill',
+  '---',
+  '',
+  '## Инварианты',
+  '',
+  SHARED_LINE,
+  '',
+  '## Definition of Done',
+  '',
+  '- Проверки зелёные.',
+  '',
+  '## Порядок конвейера',
+  '',
+  '- Одна задача.',
+  '',
+  '## Шаблон спеки',
+  '',
+  '- Три файла.',
+  '',
+  '## Готовность задачи',
+  '',
+  '- Критерий выполнен.',
+  '',
+].join('\n');
+
+const SPEC_FIXTURE = [
+  '---',
+  'id: 001',
+  'status: approved',
+  '---',
+  '',
+  '# Fixture',
+  '',
+  '## Критерии приёмки',
+  '',
+  '- **AC-1.** Дано что-то.',
+  '',
+].join('\n');
+
+const TASKS_FIXTURE = [
+  '---',
+  'id: 001',
+  'status: approved',
+  '---',
+  '',
+  '- [ ] 1. Задача AC-1',
+  '',
+].join('\n');
 
 const cwd = process.cwd();
 const agText = fsReadFileSync(resolve(cwd, 'AGENTS.md'), { encoding: 'utf8' });
@@ -115,6 +198,37 @@ describe('docs (AC-3..AC-4)', () => {
       .join('\n');
 
     expect(sectionBody).toMatch(/NNN|номер/);
+  });
+
+  it('AC-5: fails when AGENTS.md repeats a regulation line from SKILL.md', () => {
+    const root = createRoot({
+      '.opencode/skills/sdd/SKILL.md': SKILL_WITH_LINE,
+      'AGENTS.md': ['# Agents', '', '## Чего не делать', '', SHARED_LINE, ''].join('\n'),
+    });
+
+    const result = runGate(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('AGENTS.md');
+    expect(result.stderr).toContain('дублирует');
+  });
+
+  it('AC-6: skips the duplicate check when AGENTS.md or SKILL.md is absent', () => {
+    const root = createRoot({
+      '.opencode/skills/sdd/SKILL.md': SKILL_WITH_LINE,
+      'specs/001-fixture/spec.md': SPEC_FIXTURE,
+      'specs/001-fixture/tasks.md': TASKS_FIXTURE,
+    });
+
+    const result = runGate(root);
+
+    expect(result.status).toBe(0);
+  });
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('AC-4: SKILL.md оговорит что 000-template — образец, а не реализуемая спека', () => {

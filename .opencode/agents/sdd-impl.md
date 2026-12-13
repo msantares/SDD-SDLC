@@ -1,8 +1,8 @@
 ---
 description: Реализует ровно одну утверждённую задачу из tasks.md. Соблюдает AGENTS.md и правила Angular 22. Не правит спеки и не расширяет объём.
 mode: subagent
-model: ollama/qwen3.5:9b
-steps: 30
+model: ollama/gemma4:12b-it-qat
+steps: 40
 permissions:
   - action: edit
     resource: '*'
@@ -69,7 +69,7 @@ permissions:
 Для чтения используй только инструменты `read`, `glob` и `grep`.
 
 - Не копируй файлы во временные через shell: никаких `Get-Content ... |
-  Out-File`, `Copy-Item`, `cp`, `type >`, `cat >`. Это не даёт доступа, а
+Out-File`, `Copy-Item`, `cp`, `type >`, `cat >`. Это не даёт доступа, а
   создаёт мусор в репозитории.
 - Не запускай PowerShell-команды для просмотра содержимого. Если `read`
   вернул ошибку — сообщи об этом и остановись, не ищи обходных путей.

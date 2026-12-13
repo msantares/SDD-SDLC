@@ -1,7 +1,7 @@
 ---
 description: Запускает проверки проекта (spec-check, lint, format, тесты, build, при необходимости e2e) и сообщает точные результаты. Правок не вносит.
 mode: subagent
-model: ollama/qwen3.5:9b
+model: ollama/gemma4:12b-it-qat
 steps: 15
 permissions:
   - action: edit

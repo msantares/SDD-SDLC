@@ -178,39 +178,39 @@ function isReferenceLine(line) {
 async function checkLiteralDuplicates(root) {
   const agentsPath = join(root, 'AGENTS.md');
   const skillPath = join(root, '.opencode/skills/sdd/SKILL.md');
-  
+
   let agentsContent = '';
   let skillContent = '';
-  
+
   if (!existsSync(agentsPath)) {
     return;
   }
-  
+
   if (!existsSync(skillPath)) {
     return;
   }
-  
+
   try {
     agentsContent = await readFile(agentsPath, 'utf8');
     skillContent = await readFile(skillPath, 'utf8');
   } catch {
     return;
   }
-  
+
   const agentsLines = new Set(
     agentsContent
       .split(/\r?\n/)
       .map(normalizeLine)
       .filter((line) => line.length >= 40 && !isReferenceLine(line)),
   );
-  
+
   const skillLines = new Set(
     skillContent
       .split(/\r?\n/)
       .map(normalizeLine)
       .filter((line) => line.length >= 40 && !isReferenceLine(line)),
   );
-  
+
   for (const line of agentsLines) {
     if (skillLines.has(line)) {
       addError('AGENTS.md', `строка дублирует текст из SKILL.md: "${line}"`);

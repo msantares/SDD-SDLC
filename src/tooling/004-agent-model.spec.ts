@@ -143,3 +143,59 @@ test('AC-9: .github/workflows/ci.yml has e2e job after unit, runs independently 
   expect(content).toContain('on:');
   expect(content).toContain('push:');
 });
+
+test('AC-10: SKILL.md has Stop Conditions and Escalation section after Invariants with 3 rules and escalation triggers', () => {
+  const content = readFileSync(SKILL_MD, 'utf8');
+
+  // Проверяем наличие раздела «Стоп-условия и эскалация» после раздела «Инварианты»
+  expect(content).toContain('## Стоп-условия и эскалация');
+
+  const skillLines = content.split('\n');
+  const invariantsIndex = skillLines.findIndex(line => line.trim() === '## Инварианты');
+  const escalationIndex = skillLines.findIndex(line => line.trim() === '## Стоп-условия и эскалация');
+
+  // Раздел должен идти после Инвариантов
+  expect(escalationIndex).toBeGreaterThan(invariantsIndex);
+
+  // Проверяем наличие 3 правил
+  const rule1 = /Правило 1:.*Вне области/i.test(content);
+  const rule2 = /Правило 2:.*переписывай AC/i.test(content);
+  const rule3 = /Правило 3:.*spec\.md/i.test(content);
+
+  expect(rule1 && rule2 && rule3).toBe(true);
+
+  // Проверяем буллет-поинты эскалации (задача на 2+ файлах, непроверяемый AC, e2e/окружение)
+  const triggers = [
+    /задача.*2[\s…]+файла|2[\s…]+file/i,
+    /AC.*не проходит тестом/i,
+    /проверка.*е2e\/окружен/i,
+  ];
+
+  expect(content).toMatch(/[\s…]- задачу.*/);
+  expect(content).toContain('2+ файла');
+  expect(content).toContain('AC не проходит тестом');
+  expect(content).toContain('e2e/окружения');
+});
+
+test('AC-11: AGENTS.md has reference to escalation section and minimal reminder after "Чего не делать" block', () => {
+  const content = readFileSync(AGENTS_MD, 'utf8');
+
+  // Проверяем наличие блока «Чего не делать»
+  expect(content).toContain('## Чего не делать');
+
+  // Проверяем ссылку на раздел в SKILL.md после блока «Чего не делать»
+  const agentsLines = content.split('\n');
+  const dontDoBlockIndex = agentsLines.findIndex(line => line.trim() === '## Чего не делать');
+
+  expect(dontDoBlockIndex).not.toBe(-1);
+
+  // Ищем текст упоминания в блоке после «Чего не делать» (до конца файла или до следующего заголовка)
+  const blockEnd = agentsLines.findIndex((line, idx) => idx > dontDoBlockIndex && line.trim().startsWith('##'));
+  const blockContent = agentsLines.slice(dontDoBlockIndex + 1, blockEnd > -1 ? blockEnd : undefined).join('\n');
+
+  expect(blockContent).toContain('Стоп-условия и эскалация');
+  expect(blockContent).toMatch(/там|SKILL/i);
+
+  // Проверяем минимальное напоминание «Стоп-условия и эскалация — там»
+  expect(content).toMatch(/Стоп-условия и эскалация[\s—–]+там/);
+});

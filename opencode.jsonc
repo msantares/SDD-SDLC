@@ -70,8 +70,13 @@
     { "action": "shell", "resource": "git switch *", "effect": "ask" },
     { "action": "shell", "resource": "git stash *", "effect": "ask" },
 
-    // Необратимые и «выталкивающие» операции запрещены жёстко.
-    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    // Push разрешён: задачи 005 (AC-3, AC-8) требуют отправки ветки в remote.
+    // Глобальный policies задаёт allow на shell:git push * (authority 4 выше
+    // проектного), а ask там не поддерживается — поэтому правило ниже
+    // фактически справочное и подтверждения не будет.
+    { "action": "shell", "resource": "git push *", "effect": "allow" },
+
+    // Необратимые операции запрещены жёстко.
     { "action": "shell", "resource": "git reset *", "effect": "deny" },
     { "action": "shell", "resource": "git rebase *", "effect": "deny" },
     { "action": "shell", "resource": "git clean *", "effect": "deny" },

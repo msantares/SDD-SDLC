@@ -1,7 +1,7 @@
 ---
 description: Пишет unit- и e2e-тесты под критерии приёмки текущей задачи SDD. Не ослабляет и не удаляет существующие тесты.
 mode: subagent
-model: opencode/deepseek-v4.1-flash-free
+model: ollama/qwen3.5:9b
 steps: 25
 permissions:
   - action: edit

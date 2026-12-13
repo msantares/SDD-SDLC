@@ -37,7 +37,8 @@ test('AC-4: CODEOWNERS rules for scripts', async () => {
   // Правило для /scripts/ с авторизацией @sdd-impl и @sdd-gate
   // Используем \s+ для работы с табуляциями или пробелами независимо от разделителя
   // Проверяем наличие хотя бы одного reviewer через @sdd-gate, а не точное количество
-  const hasRule = codeownersContent.split('\n')
+  const hasRule = codeownersContent
+    .split('\n')
     .find((line) => line.includes('scripts/') && line.includes('@sdd-gate'));
   expect(hasRule).toBeDefined();
 });

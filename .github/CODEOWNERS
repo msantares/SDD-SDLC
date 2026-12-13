@@ -1,14 +1,10 @@
-scripts/          @sdd-impl @sdd-gate @sdd-verify @sdd-review
-.opencode/        @sdd-impl
-AGENTS.md         @sdd-specialist
-package.json      @sdd-spec @sdd-review
-pnpm-lock.yaml    @sdd-specialist
-
-# Запрет редактирования критических файлов агентами, не имеющими соответствующих прав
-!AGENTS.md        -@sdd-impl -@sdd-test -@sdd-review
-!package.json     -@sdd-impl -@sdd-test -@sdd-review
-!pnpm-lock.yaml   -@sdd-impl -@sdd-test -@sdd-review
-
-# Разрешить редактирование спецификации и гейта для проверки соответствия
-AGENTS.md         @sdd-specialist @sdd-spec @sdd-review
-package.json      @sdd-specialist @sdd-spec @sdd-review
+# angular22-sdd-lab/.github/CODEOWNERS
+.github/workflows/*.yml               @santares @reviewers
+scripts/*.mjs                        @santares
+src/                                 @angular-team
+specs/                               @qa-team @msantares
+e2e/                                 @e2e-testers
+dist/                                # ignore (build artifacts)
+AGENTS.md                            @maintainers
+.readme*.md                          @maintainers
+wrangler.config.*                    @cloudflare-admin

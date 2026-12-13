@@ -1,7 +1,7 @@
 ---
 description: Проверяет рабочий дифф на соответствие спеке и AGENTS.md, ничего не меняет. Отчёт с находками по важности.
 mode: subagent
-model: opencode/seaglass-alpha-free
+model: ollama/qwen3.5:9b
 steps: 12
 permissions:
   - action: edit

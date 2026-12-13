@@ -1,0 +1,14 @@
+scripts/          @sdd-impl @sdd-gate @sdd-verify @sdd-review
+.opencode/        @sdd-impl
+AGENTS.md         @sdd-specialist
+package.json      @sdd-spec @sdd-review
+pnpm-lock.yaml    @sdd-specialist
+
+# Запрет редактирования критических файлов агентами, не имеющими соответствующих прав
+!AGENTS.md        -@sdd-impl -@sdd-test -@sdd-review
+!package.json     -@sdd-impl -@sdd-test -@sdd-review
+!pnpm-lock.yaml   -@sdd-impl -@sdd-test -@sdd-review
+
+# Разрешить редактирование спецификации и гейта для проверки соответствия
+AGENTS.md         @sdd-specialist @sdd-spec @sdd-review
+package.json      @sdd-specialist @sdd-spec @sdd-review

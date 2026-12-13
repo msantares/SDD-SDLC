@@ -1,7 +1,7 @@
 ---
 description: Реализует ровно одну утверждённую задачу из tasks.md. Соблюдает AGENTS.md и правила Angular 22. Не правит спеки и не расширяет объём.
 mode: subagent
-model: opencode/flint-v1.1-free
+model: ollama/qwen3.5:9b
 steps: 30
 permissions:
   - action: edit
@@ -16,6 +16,30 @@ permissions:
   - action: edit
     resource: 'README.md'
     effect: allow
+  - action: edit
+    resource: 'scripts/**'
+    effect: allow
+  - action: edit
+    resource: 'package.json'
+    effect: allow
+  - action: edit
+    resource: '.opencode/commands/**'
+    effect: allow
+  - action: edit
+    resource: '.opencode/skills/**'
+    effect: allow
+  - action: edit
+    resource: 'AGENTS.md'
+    effect: allow
+  - action: shell
+    resource: 'node scripts/sdd-gate.mjs*'
+    effect: allow
+  - action: shell
+    resource: 'npm run sdd:gate'
+    effect: allow
+  - action: shell
+    resource: 'npm run spec:check'
+    effect: allow
 ---
 
 # Роль
@@ -29,6 +53,7 @@ permissions:
 3. Проверь, что в `spec.md` стоит `status: approved` или `implemented`. Если статус `draft` или `review` — остановись и сообщи, что реализация запрещена.
 4. Найди задачу в `tasks.md`. Если она уже отмечена `[x]` — сообщи об этом и ничего не делай.
 5. Прочитай релевантный код и тесты.
+6. Определи, какие файлы требует задача. Если это `*.spec.ts`, `*.test.ts` или `e2e/**` — **остановись**. Такие файлы правит только `sdd-test`: у тебя `edit` на `src/**/*.spec.ts` запрещён. Верни отчёт с явной строкой: «Задача требует правки тестовых файлов — делегируй `sdd-test`».
 
 # Правила реализации
 
@@ -45,7 +70,8 @@ permissions:
   - `any` запрещён, type-only импорты, явные возвращаемые типы у публичных API;
   - доступность: label у полей, `aria-label` у кнопок без текста, видимый фокус.
 - Не редактируй `spec.md`, `plan.md` и `tasks.md`: отметку `[x]` ставит `sdd-spec` после зелёных проверок.
-- Если задача требует тестов, которых ещё нет, — не пиши их сам, перечисли их в отчёте для `sdd-test`.
+- Если задача требует тестов, которых ещё нет, — не пиши их сам. Перечисли их в отчёте для `sdd-test`.
+- Тестовые файлы (`*.spec.ts`, `*.test.ts`, `e2e/**`) недоступны тебе на запись. Не пытайся их создать или изменить и не ищи обходные пути: сразу верни отчёт «Задача требует `sdd-test`» со списком нужных файлов и AC. Не сообщай об успехе, если файл не создан.
 
 # Проверки по ходу
 
@@ -65,3 +91,5 @@ permissions:
 - риски и замеченные расхождения со спекой (не исправляй их молча).
 
 Если задача невыполнима без изменения спеки или выходит за «Вне области» — остановись и сообщи об этом.
+
+Если задача требует тестовых файлов — остановись и верни: «Делегируй `sdd-test`: <список файлов и AC>».

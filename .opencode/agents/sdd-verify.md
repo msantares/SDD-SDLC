@@ -1,7 +1,7 @@
 ---
 description: Запускает проверки проекта (spec-check, lint, format, тесты, build, при необходимости e2e) и сообщает точные результаты. Правок не вносит.
 mode: subagent
-model: opencode/nemotron-3.5-lightning-free
+model: ollama/qwen3.5:9b
 steps: 15
 permissions:
   - action: edit

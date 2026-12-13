@@ -1,7 +1,7 @@
 ---
 description: Пишет и ведёт specs/NNN-*/spec.md, plan.md и tasks.md по шаблону specs/000-template. Никогда не пишет код приложения.
 mode: subagent
-model: opencode/nemotron-3.5-super-vl-free
+model: ollama/qwen3.5:9b
 steps: 20
 permissions:
   - action: edit

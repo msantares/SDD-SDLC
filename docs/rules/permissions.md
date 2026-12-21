@@ -10,7 +10,7 @@
 ### sdd-test
 
 - **Read-only access** to the entire repository.
-- **Forbidden**: Editing any files in the `src/**` directory, except for test files (e.g., `*.test.ts`, `*.spec.ts`).
+- **Forbidden**: Editing any files in the `apps/web/src/**` directory, except for test files (e.g., `*.test.ts`, `*.spec.ts`).
 
 ## General Restrictions
 

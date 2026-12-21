@@ -1,0 +1,13 @@
+{
+  "name": "@angular22-sdd-lab/sdd-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SDD tooling: validators, gates, generators, templates, gatekeeper and meta-tests",
+  "scripts": {
+    "test": "cd ../.. && vitest run --config packages/sdd-kit/vitest.config.ts"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

@@ -50,7 +50,7 @@ permissions:
     resource: 'node --check *'
     effect: allow
   - action: dev_tools
-    resource: 'node scripts/cloudflare-error-parser.mjs *'
+    resource: 'node packages/sdd-kit/src/cloudflare-error-parser.mjs *'
     effect: allow
 ---
 
@@ -64,7 +64,7 @@ permissions:
 
 Базовый набор:
 
-1. `npm run verify` — включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `build`.
+1. `npm run verify` — включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `test:sdd`, `build`.
 2. `npm run format:check` — обязателен по Definition of Done, в `verify` не входит.
 3. `npm run e2e` — в `verify` не входит (см. `docs/rules/workflow.md`); запускается, если оркестратор сообщил, что изменилось пользовательское поведение по спеке, и отдельно в CI.
 4. e2e на Preview-инстансе: URL берётся из переменной окружения `BASE_URL` (`playwright.config.ts`), по умолчанию — локальный сервер. Если оркестратор сообщил URL Preview-развёртывания, запускай `npm run e2e` с `BASE_URL=<preview-url>` и не подменяй им локальный прогон без необходимости.

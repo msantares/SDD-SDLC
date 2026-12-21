@@ -8,16 +8,19 @@ permissions:
     resource: '*'
     effect: deny
   - action: edit
-    resource: 'src/**'
+    resource: 'apps/web/**'
     effect: allow
   - action: edit
     resource: 'docs/**'
     effect: allow
   - action: edit
-    resource: 'src/**/*.spec.ts'
+    resource: 'apps/web/src/**/*.spec.ts'
     effect: deny
   - action: edit
-    resource: 'src/**/*.test.ts'
+    resource: 'apps/web/src/**/*.test.ts'
+    effect: deny
+  - action: edit
+    resource: 'packages/sdd-kit/tests/**/*.spec.ts'
     effect: deny
   - action: edit
     resource: 'e2e/**'
@@ -29,7 +32,7 @@ permissions:
     resource: '.github/**'
     effect: allow
   # Запрещено по P1-1: sdd-impl не должен иметь доступа к правилам, которые его
-  # судят. Раньше здесь были allow на scripts/** (включая sdd-gate.mjs,
+  # судят. Раньше здесь были allow на packages/sdd-kit/** (включая sdd-gate.mjs,
   # выносящий вердикт), package.json, .opencode/commands/**, .opencode/skills/**
   # и AGENTS.md — реализатор одной задачи мог ослабить гейт и сделать
   # `npm run verify` зелёным. Инцидент зафиксирован в opencode.jsonc (затирание
@@ -56,7 +59,7 @@ permissions:
     resource: 'node --check *'
     effect: allow
   - action: dev_tools
-    resource: 'node scripts/cloudflare-error-parser.mjs *'
+    resource: 'node packages/sdd-kit/src/cloudflare-error-parser.mjs *'
     effect: allow
   - action: dev_tools
     resource: 'git add *'
@@ -107,7 +110,7 @@ permissions:
    - **Контекст:** Ссылка на спеку и номер задачи.
    - **Цель:** Краткое описание того, что должно получиться в итоге.
    - **Критерии приемки (AC):** Копируй соответствующие пункты из спеки.
-   - **Контекстные якоря:** Явные пути к файлам, которые нужно изменить (например, `src/app/features/auth/login.component.ts`). Если файл еще не создан, укажи путь, по которому он должен появиться.
+   - **Контекстные якоря:** Явные пути к файлам, которые нужно изменить (например, `apps/web/src/app/features/auth/ui/login.ts`). Если файл еще не создан, укажи путь, по которому он должен появиться.
    - **Ограничения (Permissions & Out of Scope):** Всегда включай блок «Вне области» из спеки и напоминай об ограничениях прав (например, "Запрещено редактировать файлы *.test.ts").
 
 3. **Минимизация галлюцинаций:**
@@ -124,7 +127,7 @@ permissions:
 3. Проверь, что в `spec.md` стоит `status: approved` или `implemented`. Если статус `draft` или `review` — остановись и сообщи, что реализация запрещена.
 4. Найди задачу в `tasks.md`. Если она уже отмечена `[x]` — сообщи об этом и ничего не делай.
 5. Прочитай релевантный код и тесты.
-6. Определи, какие файлы требует задача. Если это `*.spec.ts`, `*.test.ts` или `e2e/**` — **остановись**. Такие файлы правит только `sdd-test`: у тебя `edit` на `src/**/*.spec.ts` запрещён. Верни отчёт с явной строкой: «Задача требует правки тестовых файлов — делегируй `sdd-test`».
+6. Определи, какие файлы требует задача. Если это `*.spec.ts`, `*.test.ts` или `e2e/**` — **остановись**. Такие файлы правит только `sdd-test`: у тебя `edit` на `apps/web/src/**/*.spec.ts` и `packages/sdd-kit/tests/**/*.spec.ts` запрещён. Верни отчёт с явной строкой: «Задача требует правки тестовых файлов — делегируй `sdd-test`».
 
 # Чтение файлов
 
@@ -143,7 +146,7 @@ Out-File`, `Copy-Item`, `cp`, `type >`, `cat >`. Это не даёт досту
 - Делай минимальное изменение ровно под задачу. Не трогай соседние задачи.
 - «Вне области» из спеки — жёсткий запрет.
 - Не меняй версии зависимостей, lock-файл, CI и конфигурацию без задачи в спеке.
-- **Правила, которые судят твой результат, тебе недоступны на запись:** `AGENTS.md`, `scripts/**` (включая `sdd-gate.mjs`), `package.json`, `.opencode/**`. Если задача требует их правки — это не твоя задача: верни отчёт «требуется отдельная задача спеки», не обходи запрет через `edit` на другие пути.
+- **Правила, которые судят твой результат, тебе недоступны на запись:** `AGENTS.md`, `packages/sdd-kit/**` (включая `sdd-gate.mjs`), `package.json`, `.opencode/**`. Если задача требует их правки — это не твоя задача: верни отчёт «требуется отдельная задача спеки», не обходи запрет через `edit` на другие пути.
 - `.github/**` открыт на запись (включая `.github/workflows/`), если это прямо
   следует из задачи спеки. Отдельно создавать каталоги не нужно и нельзя:
   инструмент записи сам создаёт родительские папки. Структуру проверяй через

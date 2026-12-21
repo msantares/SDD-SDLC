@@ -21,9 +21,11 @@
   - Files: `task-board.ts`, `task-board.html`, `task-board.css`
   - Class: `TaskBoard`
 - **Imports**: Only include necessary imports in the component.
-- **Project Structure**:
-  - New features: `src/app/features/<name>/`
-  - Reusable components/services: `src/app/core/`
+- **Project Structure** (feature-sliced / DDD-lite, границы импортов заданы в `eslint.config.mjs`):
+  - App shell: `apps/web/src/app/` (`app.ts`, `app.config.ts`, `app.routes.ts`)
+  - Features: `apps/web/src/app/features/<name>/ui/` (компоненты, шаблоны, стили, тесты)
+  - Entities: `apps/web/src/app/entities/<entity>/{model,state}/` (модели и стор)
+  - Shared: `apps/web/src/app/shared/` (переиспользуемое без доменной логики)
 - **Paths**: Template and style paths must be relative to the component file.
 
 ## Template Rules

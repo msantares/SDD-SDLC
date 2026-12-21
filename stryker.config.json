@@ -2,9 +2,9 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "vitest": {
-    "configFile": "vitest.stryker.config.ts"
+    "configFile": "apps/web/vitest.stryker.config.ts"
   },
-  "mutate": ["src/app/core/**/*.ts", "!src/app/core/**/*.spec.ts"],
+  "mutate": ["apps/web/src/app/entities/**/*.ts", "!apps/web/src/app/**/*.spec.ts"],
   "reporters": ["clear-text", "progress", "html"],
   "htmlReporter": {
     "fileName": "reports/mutation/index.html"

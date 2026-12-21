@@ -21,26 +21,38 @@ npm start            # http://localhost:4200
 
 Полезные команды:
 
-| Команда                           | Что делает                                            |
-| --------------------------------- | ----------------------------------------------------- |
-| `npm run verify`                  | спеки + линт + unit + build — полный локальный прогон |
-| `npm run spec:check`              | валидация `specs/`                                    |
-| `npm test` / `npm run test:ci`    | unit-тесты (watch / с покрытием)                      |
-| `npm run e2e`                     | Playwright, сам поднимает `ng serve`                  |
-| `npm run lint` / `npm run format` | ESLint / Prettier                                     |
+| Команда                           | Что делает                                         |
+| --------------------------------- | -------------------------------------------------- |
+| `npm run verify`                  | спеки + гейт + линт + unit + мета-тесты + build    |
+| `npm run spec:check`              | валидация `specs/`                                 |
+| `npm run sdd:gate`                | согласованность спек, задач, AC и тестов           |
+| `npm test` / `npm run test:ci`    | unit-тесты приложения (watch / с покрытием)        |
+| `npm run test:sdd`                | мета-тесты SDD-тулинга (`packages/sdd-kit/tests/`) |
+| `npm run specs:index`             | генерация `specs/README.md`                        |
+| `npm run traceability`            | генерация `reports/traceability.md`                |
+| `npm run e2e`                     | Playwright, сам поднимает `ng serve`               |
+| `npm run lint` / `npm run format` | ESLint / Prettier                                  |
 
 ## Структура
 
 ```
-specs/                  спецификации — источник истины
-  000-template/         шаблон spec.md / plan.md / tasks.md
-  001-task-board/       пример полностью пройденного цикла
-src/
-  app/
-    core/               доменные модели и состояние (signals)
+apps/web/               Angular-приложение
+  src/app/
+    app/                оболочка приложения (routes, config)
+    entities/           доменные модели и состояние (signals)
     features/           фичи, грузятся лениво
-scripts/spec-check.mjs  валидатор specs/
-e2e/                    Playwright-сценарии
+    shared/             переиспользуемое без доменной логики
+packages/sdd-kit/       SDD-тулинг
+  src/                  валидаторы, гейты, генераторы индекса и трассируемости
+  templates/spec/       шаблоны spec.md / plan.md / tasks.md (+ опциональные)
+  tests/<spec-id>/      мета-тесты правил и артефактов
+  gatekeeper/           bash-гейты для CI
+specs/                  спецификации — источник истины
+  README.md             генерируемый индекс спек
+e2e/                    Playwright-сценарии по номерам спек
+docs/rules/             правила репозитория
+docs/adr/               архитектурные решения
+reports/traceability.md генерируемая матрица AC ↔ тесты
 .github/                workflows, шаблон PR, инструкции для Copilot
 AGENTS.md               правила для AI-агентов и разработчиков
 ```
@@ -53,14 +65,14 @@ AGENTS.md               правила для AI-агентов и разраб�
      → тесты под AC → PR со ссылкой на спеку → CI → деплой
 ```
 
-1. **Спека.** Копируешь `specs/000-template/` в `specs/NNN-имя/`. Заполняешь `Зачем`,
+1. **Спека.** Копируешь `packages/sdd-kit/templates/spec/` в `specs/NNN-имя/`. Заполняешь `Зачем`,
    критерии приёмки в формате Given/When/Then и обязательно `Вне области`.
 2. **Статусы.** `draft` → `review` → `approved` → `implemented`. Код пишется только после
    `approved` (правило из `AGENTS.md`).
 3. **План и задачи.** `plan.md` — решение и риски, `tasks.md` — мелкие чекбоксы, по одному
    за итерацию.
 4. **PR.** В описании обязательна ссылка вида `specs/001-task-board` или `SPEC-001`.
-5. **Валидация.** `scripts/spec-check.mjs` падает, если нет `spec.md`/`plan.md`/`tasks.md`,
+5. **Валидация.** `packages/sdd-kit/src/spec-check.mjs` падает, если нет `spec.md`/`plan.md`/`tasks.md`,
    нет поля `status`, нет обязательных разделов или нет задач.
 
 Проверка ссылки на спеку в PR по умолчанию выключена. Включается репозиторной переменной
@@ -72,7 +84,7 @@ AGENTS.md               правила для AI-агентов и разраб�
 
 | Job       | Что делает                                           |
 | --------- | ---------------------------------------------------- |
-| `quality` | `spec:check`, ESLint, `prettier --check`             |
+| `quality` | `spec:check`, ESLint, `test:sdd`, `prettier --check` |
 | `unit`    | unit-тесты с покрытием, артефакт `coverage`          |
 | `e2e`     | Chromium + Playwright, отчёт при падении             |
 | `build`   | production-сборка, артефакт `dist`                   |
@@ -106,7 +118,7 @@ AGENTS.md               правила для AI-агентов и разраб�
 | Требования         | `specs/NNN/spec.md` — критерии приёмки, границы объёма |
 | Проектирование     | `specs/NNN/plan.md` — решения, контракты, риски        |
 | Планирование работ | `specs/NNN/tasks.md` — декомпозиция на шаги            |
-| Реализация         | `src/` — по одной задаче за итерацию                   |
+| Реализация         | `apps/web/` — по одной задаче за итерацию              |
 | Верификация        | vitest + Playwright + `npm run verify`                 |
 | Релиз              | GitHub Actions → Cloudflare Pages                      |
 | Сопровождение      | Dependabot, AI-ревью в PR, метрики ниже                |

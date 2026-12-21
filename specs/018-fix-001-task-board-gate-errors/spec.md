@@ -11,6 +11,7 @@ created: 2026-12-20
 ## Контекст
 
 Команда `sdd:gate` выдает ошибки для спецификации `001-task-board`. Причины:
+
 1. В тестовых файлах (`src/app/core/task-store.spec.ts`, `src/app/features/task-board/task-board.spec.ts`, `e2e/task-board.spec.ts`) названия тестов не содержат обязательных меток AC-1...AC-7.
 2. В файле `e2e/task-board.spec.ts` указан неверный путь к спецификации.
 3. В `scripts/test-count-baseline.json` неверно указано количество тестов для некоторых файлов.

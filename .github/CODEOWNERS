@@ -1,14 +1,14 @@
 # angular22-sdd-lab/.github/CODEOWNERS
 # Последний совпавший шаблон выигрывает.
 
-src/                                 @angular-team
+apps/web/                            @angular-team
 e2e/                                 @e2e-testers
 
 specs/                               @qa-team @msantares
 AGENTS.md                            @sdd-specialist
 .readme*.md                           @maintainers
 
-scripts/                             @sdd-gate @santares
+packages/sdd-kit/                    @sdd-gate @santares
 .opencode/                           @sdd-gate @sdd-specialist
 package.json                         @sdd-spec @sdd-review
 package-lock.json                    @sdd-spec @sdd-review

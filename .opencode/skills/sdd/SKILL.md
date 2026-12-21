@@ -36,12 +36,12 @@ description: Регламент Spec-Driven Development для этого реп
 
 - пункт в `tasks.md` отмечен `[x]`;
 - `npm run spec:check` и `npm run sdd:gate` зелёные;
-- `npm run lint`, `npm run test:ci` и `npm run build` зелёные;
+- `npm run lint`, `npm run test:ci`, `npm run test:sdd` и `npm run build` зелёные;
 - `npm run format:check` без ошибок;
 - при изменении поведения обновлены спека и e2e;
 - в описании PR есть ссылка `specs/NNN-…`.
 
-Полный прогон — `npm run verify` (включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `build`).
+Полный прогон — `npm run verify` (включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `test:sdd`, `build`).
 
 ## Порядок конвейера
 
@@ -57,17 +57,37 @@ description: Регламент Spec-Driven Development для этого реп
 
 ## Шаблон спеки
 
-Каталог — `specs/NNN-kebab-case/`, шаблон — `specs/000-template/`.
+Каталог — `specs/NNN-kebab-case/`, шаблоны — `packages/sdd-kit/templates/spec/`.
 
 Обязательные три файла: `spec.md` (спецификация), `plan.md` (архитектура и риски), `tasks.md` (задачи).
 
 Номер директории `NNN` выбирается как следующий свободный номер в `specs/`. При коллизии с чужой веткой согласовать.
 
-**Важно:** `specs/000-template/` — это образец, а не реализуемая спека. Не меняйте его содержимое без крайней необходимости.
+## Куда класть артефакты
+
+| Артефакт                    | Путь                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| Новая спека                 | `specs/NNN-имя-в-kebab-case/`                                                        |
+| Опциональные файлы спеки    | рядом с обязательными: `research.md`, `data-model.md`, `quickstart.md`, `contracts/` |
+| Шаблоны спеки               | `packages/sdd-kit/templates/spec/`                                                   |
+| Индекс спек                 | `specs/README.md` (генерируемый, не редактировать вручную)                           |
+| Мета-тесты тулинга и правил | `packages/sdd-kit/tests/<spec-id>/`                                                  |
+| Unit-тесты приложения       | `apps/web/src/app/**`                                                                |
+| E2E-тесты                   | `e2e/<spec-id>/`                                                                     |
+| Правила для агентов         | `docs/rules/`                                                                        |
+| Архитектурные решения       | `docs/adr/NNNN-краткое-имя.md`                                                       |
+| Матрица трассируемости      | `reports/traceability.md` (генерируемый)                                             |
+
+Номер спеки и каталога мета-тестов совпадают: спека `001-task-board` → мета-тесты в `packages/sdd-kit/tests/001-task-board/` и e2e в `e2e/001-task-board/`.
+
+Признаки, что нужна новая спека: меняется поведение продукта, правила SDD-конвейера, права агентов, гейты или CI. Если задача только чинит баг без изменения требований — спека не нужна, фиксируется в отчёте.
+
+**Важно:** шаблоны лежат в `packages/sdd-kit/templates/spec/` и не являются реализуемой спецификацией. Не меняйте их содержимое без крайней необходимости.
 
 - `spec.md`: frontmatter `id`, `title`, `status`, `owner`, `created`; разделы «Контекст», «Зачем», «Критерии приёмки», «Вне области», «Открытые вопросы».
 - `plan.md`: архитектура, затрагиваемые файлы, контракты, риски и откаты.
 - `tasks.md`: frontmatter `id`, `status`; атомарные задачи `- [ ] N. …` со ссылкой на AC.
+- Опционально: `research.md` (рассмотренные варианты), `data-model.md` (сущности и контракты), `quickstart.md` (быстрая проверка), `contracts/` (схемы внешних интерфейсов).
 
 ## Формат tasks.md
 
@@ -96,7 +116,7 @@ description: Регламент Spec-Driven Development для этого реп
 Перед закрытием задачи проверь:
 
 - задача реализована целиком и не выходит за «Вне области»;
-- на каждый AC задачи есть тест или правило `scripts/sdd-gate.mjs`;
+- на каждый AC задачи есть тест или правило `packages/sdd-kit/src/sdd-gate.mjs`;
 - `npm run verify` и `npm run format:check` зелёные;
 - `sdd-review` не вернул блокеров;
 - `sdd-spec` может поставить `[x]` без исключений.

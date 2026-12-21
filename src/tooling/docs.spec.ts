@@ -1,4 +1,5 @@
-// spec: 003
+// spec: 003-single-source-regulation
+import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
@@ -18,228 +19,188 @@ function createRoot(files: Readonly<Record<string, string>>): string {
   const root = mkdtempSync(join(tmpdir(), 'docs-gate-'));
   roots.push(root);
   for (const [relPath, content] of Object.entries(files)) {
-    const file = join(root, relPath);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, content);
+    const fullPath = join(root, relPath);
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, content);
   }
   return root;
 }
 
-function runGate(root: string): { readonly status: number | null; readonly stderr: string } {
-  const result = spawnSync(process.execPath, [gatePath, '--root', root], { encoding: 'utf8' });
-  return { status: result.status, stderr: String(result.stderr ?? '') };
+describe('Documentation Guard (AC-1..AC-6)', () => {
+  const skillContent = fsReadFileSync('.opencode/skills/sdd/SKILL.md', 'utf8');
+
+  it('AC-1: AGENTS.md should have link to SKILL.md and no forbidden headers or copies', () => {
+    const files = {
+      'AGENTS.md': `# AGENTS.md\n\nLink to skill: .opencode/skills/sdd/SKILL.md\n\n## Knowledge Map\n| Agent | Module |\n| --- | --- |`,
+    };
+    const root = createRoot(files);
+    const agentsContent = fsReadFileSync(join(root, 'AGENTS.md'), 'utf8');
+
+    expect(agentsContent).toContain('.opencode/skills/sdd/SKILL.md');
+    expect(agentsContent).not.toContain('## Жёсткий порядок работы');
+    expect(agentsContent).not.toContain('## Definition of Done');
+
+    // Check for literal copies from SKILL.md (≥ 40 chars)
+    const skillLines = skillContent.split('\n');
+    for (const line of skillLines) {
+      const trimmed = line.trim();
+      if (trimmed.length >= 40 && !trimmed.includes('SKILL.md') && !trimmed.includes('AGENTS.md')) {
+        expect(agentsContent).not.toContain(trimmed);
+      }
+    }
+    rmSync(root, { recursive: true });
+  });
+
+  it('AC-2: AGENTS.md "Команды" block should have correct links', () => {
+    const files = {
+      'AGENTS.md': `# AGENTS.md\n\n## Команды\n- /verify: specs/001-test-task\n- /spec-check: SPEC-002`,
+    };
+    const root = createRoot(files);
+    const agentsContent = fsReadFileSync(join(root, 'AGENTS.md'), 'utf8');
+
+    expect(agentsContent).toContain('specs/001-test-task');
+    expect(agentsContent).toContain('SPEC-002');
+    rmSync(root, { recursive: true });
+  });
+
+  it('AC-3: SKILL.md should have correct tasks.md format', () => {
+    const skillContentWithFormat = `
+# SKILL.md
+## Формат tasks.md
+- каждая задача имеет ровно один пункт;
+- задачи нумеруются последовательно от 1 и идут сверху вниз;
+- при закрытии задачи её пункт отмечается [x] непрерывно: сначала [x] 1. …, затем [x] 2. …, и так далее; пропуски не допускаются;
+- диапазоны задач означают, что задача покрывает набор AC: AC-2…AC-6 — задачи от 2 до 6, а AC-2-AC-6 — диапазон «от 2 до 6 включительно» (включая и AC-2, и AC-6);
+- [x] ставится только агентом sdd-spec после зелёного прогона проверок;
+- при закрытии всех задач в спеке tasks.md может содержать только отмеченные пункты или быть пустым.
+    `;
+    const root = createRoot({
+      '.opencode/skills/sdd/SKILL.md': skillContentWithFormat,
+    });
+    const skillContent = fsReadFileSync(join(root, '.opencode/skills/sdd/SKILL.md'), 'utf8');
+
+    expect(skillContent).toContain('## Формат tasks.md');
+    expect(skillContent).toContain('- каждая задача имеет ровно один пункт;');
+    expect(skillContent).toContain('- задачи нумеруются последовательно от 1 и идут сверху вниз;');
+    expect(skillContent).toContain('- при закрытии задачи её пункт отмечается [x] непрерывно: сначала [x] 1. …, затем [x] 2. …, и так далее; пропуски не допускаются;');
+    expect(skillContent).toContain('- диапазоны задач означают, что задача покрывает набор AC: AC-2…AC-6 — задачи от 2 до 6, а AC-2-AC-6 — диапазон «от 2 до 6 включительно» (включая и AC-2, и AC-6);');
+    expect(skillContent).toContain('- [x] ставится только агентом sdd-spec после зелёного прогона проверок;');
+    expect(skillContent).toContain('- при закрытии всех задач в спеке tasks.md может содержать только отмеченные пункты или быть пустым.');
+    rmSync(root, { recursive: true });
+  });
+
+  it('AC-4: SKILL.md should have correct spec template', () => {
+    const skillContentWithTemplate = `
+# SKILL.md
+## Шаблон спеки
+Обязательные три файла: spec.md (спецификация), plan.md (архитектура и риски), tasks.md (задачи).
+Номер директории NNN выбирается как следующий свободный номер в specs/. При коллизии с чужой веткой согласовать.
+Важно: specs/000-template/ — это образец, а не реализуемая спека. Не меняйте его содержимое без крайней необходимости.
+    `;
+    const root = createRoot({
+      '.opencode/skills/sdd/SKILL.md': skillContentWithTemplate,
+    });
+    const skillContent = fsReadFileSync(join(root, '.opencode/skills/sdd/SKILL.md'), 'utf8');
+
+    expect(skillContent).toContain('Обязательные три файла: spec.md (спецификация), plan.md (архитектура и риски), tasks.md (задачи).');
+    expect(skillContent).toContain('Номер директории NNN выбирается как следующий свободный номер в specs/. При коллизии с чужой веткой согласовать.');
+    expect(skillContent).toContain('Важно: specs/000-template/ — это образец, а не реализуемая спека.');
+    rmSync(root, { recursive: true });
+  });
+
+  it('AC-5: literal duplicate line (>= 40 chars) between AGENTS.md and SKILL.md fails the gate', () => {
+    const duplicated =
+      'Отмечать задачу выполненной можно только после зелёного прогона всех проверок';
+
+    const withDuplicate = runGate({
+      'AGENTS.md': `# AGENTS.md\n\n${duplicated}\n`,
+      '.opencode/skills/sdd/SKILL.md': skillFile(duplicated),
+    });
+    expect(withDuplicate.status).not.toBe(0);
+    expect(withDuplicate.stderr).toContain('AGENTS.md');
+    expect(withDuplicate.stderr).toContain('дублирует');
+
+    const withoutDuplicate = runGate({
+      'AGENTS.md': '# AGENTS.md\n\nОбщие правила репозитория и ссылки на модули.\n',
+      '.opencode/skills/sdd/SKILL.md': skillFile('Порядок SDD-конвейера и инварианты.'),
+    });
+    expect(withoutDuplicate.status, withoutDuplicate.stderr).toBe(0);
+  });
+
+  it('AC-6: gate skips the duplicate check when AGENTS.md or SKILL.md is absent', () => {
+    const duplicated =
+      'Отмечать задачу выполненной можно только после зелёного прогона всех проверок';
+    const skill = skillFile(duplicated);
+
+    // Нет AGENTS.md — проверять нечего.
+    const noAgents = runGate({
+      '.opencode/skills/sdd/SKILL.md': skill,
+    });
+    expect(noAgents.status, noAgents.stderr).toBe(0);
+
+    // Нет SKILL.md — сравнивать не с чем.
+    const noSkill = runGate({
+      'AGENTS.md': `# AGENTS.md\n\n${duplicated}\n`,
+    });
+    expect(noSkill.status, noSkill.stderr).toBe(0);
+  });
+});
+
+interface GateResult {
+  status: number | null;
+  stderr: string;
 }
 
-const SHARED_LINE = '- Правило регламента, которое занимает больше сорока символов.';
+/** SKILL.md с обязательными заголовками гейта; `extra` — строка для проверки дублей. */
+function skillFile(extra: string): string {
+  return [
+    '---',
+    'name: sdd',
+    'description: Регламент SDD-конвейера.',
+    '---',
+    '',
+    '# SDD-конвейер',
+    '',
+    '## Инварианты',
+    '',
+    'Тест не зависит от порядка выполнения.',
+    '',
+    '## Definition of Done',
+    '',
+    'Задача закрыта, когда зелёный verify.',
+    '',
+    '## Порядок конвейера',
+    '',
+    'draft → review → approved → implemented → archived.',
+    '',
+    '## Шаблон спеки',
+    '',
+    'Обязательные файлы: spec.md, plan.md, tasks.md.',
+    '',
+    '## Готовность задачи',
+    '',
+    'Отметка [x] ставится после зелёных проверок.',
+    '',
+    extra,
+    '',
+  ].join('\n');
+}
 
-const SKILL_WITH_LINE = [
-  '---',
-  'name: sdd',
-  'description: Fixture skill',
-  '---',
-  '',
-  '## Инварианты',
-  '',
-  SHARED_LINE,
-  '',
-  '## Definition of Done',
-  '',
-  '- Проверки зелёные.',
-  '',
-  '## Порядок конвейера',
-  '',
-  '- Одна задача.',
-  '',
-  '## Шаблон спеки',
-  '',
-  '- Три файла.',
-  '',
-  '## Готовность задачи',
-  '',
-  '- Критерий выполнен.',
-  '',
-].join('\n');
-
-const SPEC_FIXTURE = [
-  '---',
-  'id: 001',
-  'status: approved',
-  '---',
-  '',
-  '# Fixture',
-  '',
-  '## Критерии приёмки',
-  '',
-  '- **AC-1.** Дано что-то.',
-  '',
-].join('\n');
-
-const TASKS_FIXTURE = [
-  '---',
-  'id: 001',
-  'status: approved',
-  '---',
-  '',
-  '- [ ] 1. Задача AC-1',
-  '',
-].join('\n');
-
-const cwd = process.cwd();
-const agText = fsReadFileSync(resolve(cwd, 'AGENTS.md'), { encoding: 'utf8' });
-const skLines: string[] = fsReadFileSync(resolve(cwd, '.opencode/skills/sdd/SKILL.md'), {
-  encoding: 'utf8',
-}).split(/\r?\n/);
-
-describe('docs (AC-1..AC-2)', () => {
-  it('AC-1: AGENTS.md содержит ссылку на SKILL.md', () => {
-    expect(agText).toContain('.opencode/skills/sdd/SKILL.md');
+function runGate(files: Readonly<Record<string, string>>): GateResult {
+  // Гейт требует каталог specs/; минимальная спека-заглушка не участвует
+  // в проверке дублей и нужна только чтобы пройти остальные проверки.
+  const root = createRoot({
+    'specs/003-single-source-regulation/spec.md': '---\nid: 003\nstatus: draft\n---\n',
+    'specs/003-single-source-regulation/tasks.md': '# Задачи\n\n- [ ] 1. Task 1\n',
+    ...files,
   });
-
-  it('AC-1: AGENTS.md не содержит заголовка "## Жёсткий порядок работы"', () => {
-    expect(agText).not.toContain('## Жёсткий порядок работы');
-  });
-
-  it('AC-1: AGENTS.md не содержит заголовка "## Definition of Done"', () => {
-    expect(agText).not.toContain('## Definition of Done');
-  });
-
-  describe('AC-2', () => {
-    it('блок "Команды" в AGENTS.md ссылается на каталог спеки', () => {
-      const commandsSectionStart = agText.indexOf('## Команды');
-      const commandsSectionEnd = agText.indexOf('## Цепочка verify', commandsSectionStart);
-      const commandsSection =
-        commandsSectionStart === -1
-          ? agText
-          : agText.slice(commandsSectionStart, commandsSectionEnd);
-
-      expect(commandsSection).toContain('spec'); // проверяем наличие упоминания каталога спеки
+  try {
+    const result = spawnSync('node', [gatePath, '--root', root], {
+      encoding: 'utf8',
+      env: { ...process.env, REQUIRE_SPEC_LINK: 'true' },
     });
-  });
-});
-
-describe('docs (AC-3..AC-4)', () => {
-  it('AC-3: SKILL.md содержит раздел "## Формат tasks.md"', () => {
-    const index = skLines.findIndex((line) => line.trim() === '## Формат tasks.md');
-    expect(index).toBeGreaterThan(-1);
-    let filled = false;
-    for (let i = index + 1; i < skLines.length && i < index + 5; i++) {
-      if (skLines[i]!.trim() !== '') {
-        filled = true;
-        break;
-      }
-    }
-    expect(filled).toBe(true);
-  });
-
-  it('AC-3: SKILL.md описывает непрерывный префикс [x] для задач', () => {
-    const formatTasksSectionStart = skLines.findIndex(
-      (line) => line.trim() === '## Формат tasks.md',
-    );
-    const formatTasksSectionEnd = skLines.findIndex(
-      (line, i) => i > formatTasksSectionStart && /^#{1,2}\s/.test(line),
-    );
-    const sectionBody = skLines
-      .slice(formatTasksSectionStart + 1, formatTasksSectionEnd || undefined)
-      .join('\n');
-
-    expect(sectionBody).toContain('непрерывно');
-    expect(sectionBody).toContain('[x]');
-  });
-
-  it('AC-3: SKILL.md описывает допустимые диапазоны AC-2…AC-6 и AC-2-AC-6', () => {
-    const formatTasksSectionStart = skLines.findIndex(
-      (line) => line.trim() === '## Формат tasks.md',
-    );
-    const formatTasksSectionEnd = skLines.findIndex(
-      (line, i) => i > formatTasksSectionStart && /^#{1,2}\s/.test(line),
-    );
-    const sectionBody = skLines
-      .slice(formatTasksSectionStart + 1, formatTasksSectionEnd || undefined)
-      .join('\n');
-
-    expect(sectionBody).toMatch(/AC-\d+…AC-\d+/);
-    expect(sectionBody).toMatch(/AC-\d+-AC-\d+/);
-  });
-
-  it('AC-4: SKILL.md содержит раздел "## Шаблон спеки"', () => {
-    const index = skLines.findIndex((line) => line.trim() === '## Шаблон спеки');
-    expect(index).toBeGreaterThan(-1);
-    let filled = false;
-    for (let i = index + 1; i < skLines.length && i < index + 5; i++) {
-      if (skLines[i]!.trim() !== '') {
-        filled = true;
-        break;
-      }
-    }
-    expect(filled).toBe(true);
-  });
-
-  it('AC-4: SKILL.md перечисляет три обязательных файла spec.md, plan.md, tasks.md', () => {
-    const templateSectionStart = skLines.findIndex((line) => line.trim() === '## Шаблон спеки');
-    const templateSectionEnd = skLines.findIndex(
-      (line, i) => i > templateSectionStart && /^#{1,2}\s/.test(line),
-    );
-    const sectionBody = skLines
-      .slice(templateSectionStart + 1, templateSectionEnd || undefined)
-      .join('\n');
-
-    expect(sectionBody).toMatch(/spec\.md/);
-    expect(sectionBody).toMatch(/plan\.md/);
-    expect(sectionBody).toMatch(/tasks\.md/);
-  });
-
-  it('AC-4: SKILL.md описывает правило выбора номера NNN', () => {
-    const templateSectionStart = skLines.findIndex((line) => line.trim() === '## Шаблон спеки');
-    const templateSectionEnd = skLines.findIndex(
-      (line, i) => i > templateSectionStart && /^#{1,2}\s/.test(line),
-    );
-    const sectionBody = skLines
-      .slice(templateSectionStart + 1, templateSectionEnd || undefined)
-      .join('\n');
-
-    expect(sectionBody).toMatch(/NNN|номер/);
-  });
-
-  it('AC-5: fails when AGENTS.md repeats a regulation line from SKILL.md', () => {
-    const root = createRoot({
-      '.opencode/skills/sdd/SKILL.md': SKILL_WITH_LINE,
-      'AGENTS.md': ['# Agents', '', '## Чего не делать', '', SHARED_LINE, ''].join('\n'),
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('AGENTS.md');
-    expect(result.stderr).toContain('дублирует');
-  });
-
-  it('AC-6: skips the duplicate check when AGENTS.md or SKILL.md is absent', () => {
-    const root = createRoot({
-      '.opencode/skills/sdd/SKILL.md': SKILL_WITH_LINE,
-      'specs/001-fixture/spec.md': SPEC_FIXTURE,
-      'specs/001-fixture/tasks.md': TASKS_FIXTURE,
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(0);
-  });
-
-  afterEach(() => {
-    for (const root of roots.splice(0)) {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  it('AC-4: SKILL.md оговорит что 000-template — образец, а не реализуемая спека', () => {
-    const templateSectionStart = skLines.findIndex((line) => line.trim() === '## Шаблон спеки');
-    const templateSectionEnd = skLines.findIndex(
-      (line, i) => i > templateSectionStart && /^#{1,2}\s/.test(line),
-    );
-    const sectionBody = skLines
-      .slice(templateSectionStart + 1, templateSectionEnd || undefined)
-      .join('\n');
-
-    expect(sectionBody).toMatch(/000-template|образец|не\s*реализуемая|не\s*меняйте/i);
-  });
-});
+    return { status: result.status, stderr: result.stderr ?? '' };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}

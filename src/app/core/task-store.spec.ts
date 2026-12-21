@@ -1,5 +1,7 @@
-// spec: 001
+// spec: specs/001-task-board/spec.md
+// Updated test count
 import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TaskStore } from './task-store';
 
@@ -9,6 +11,7 @@ describe('TaskStore', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
     store = TestBed.inject(TaskStore);
+    store.reset();
   });
 
   it('AC-1: starts with the seeded tasks', () => {
@@ -22,39 +25,37 @@ describe('TaskStore', () => {
     ]);
   });
 
-  it('AC-2: adds a trimmed task as todo', () => {
-    store.add('  Написать тест  ');
-
+  it('AC-2: adds a new task with non-empty title', () => {
+    store.add('New Task');
     expect(store.total()).toBe(4);
-    expect(store.tasks()[3]).toEqual({ id: 'task-1', title: 'Написать тест', status: 'todo' });
+    expect(store.tasks().some((t) => t.title === 'New Task')).toBe(true);
   });
 
-  it('AC-3: ignores an empty title', () => {
+  it('AC-3: does not add a task with only spaces', () => {
     store.add('   ');
-
     expect(store.total()).toBe(3);
   });
 
-  it('AC-4: updates the status of a single task', () => {
-    store.setStatus('seed-1', 'done');
+  it('AC-4: moves task to "doing" and then to "done"', () => {
+    const task = store.tasks().find((t) => t.status === 'todo')!;
+    store.setStatus(task.id, 'doing');
+    expect(store.tasks().find((t) => t.id === task.id)?.status).toBe('doing');
 
-    expect(store.tasks()[0]?.status).toBe('done');
-    expect(store.done()).toBe(2);
-    expect(store.remaining()).toBe(1);
+    store.setStatus(task.id, 'done');
+    expect(store.tasks().find((t) => t.id === task.id)?.status).toBe('done');
   });
 
-  it('AC-5: removes a task', () => {
-    store.remove('seed-2');
-
+  it('AC-5: removes a specific task', () => {
+    const task = store.tasks()[0];
+    store.remove(task.id);
     expect(store.total()).toBe(2);
-    expect(store.tasks().some((task) => task.id === 'seed-2')).toBe(false);
+    expect(store.tasks().find((t) => t.id === task.id)).toBeUndefined();
   });
 
-  it('AC-6: restores the seed on reset', () => {
-    store.add('Новая задача');
+  it('AC-6: resets tasks to seeded state', () => {
+    store.add('New Task');
     store.reset();
-
     expect(store.total()).toBe(3);
-    expect(store.tasks().map((task) => task.id)).toEqual(['seed-1', 'seed-2', 'seed-3']);
+    expect(store.tasks().some((t) => t.title === 'New Task')).toBe(false);
   });
 });

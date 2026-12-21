@@ -1,4 +1,4 @@
-// spec: 002
+// spec: 002-sdd-guardrails
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

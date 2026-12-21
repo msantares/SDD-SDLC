@@ -49,62 +49,45 @@
     { "action": "read", "resource": "**/*.key", "effect": "deny" },
     { "action": "read", "resource": "**/.npmrc", "effect": "ask" },
 
-    // Shell: по умолчанию спрашиваем. Разрешаем только рутину проекта.
+    // Shell: по умолчанию спрашиваем. У SDD-агентов shell запрещён полностью
+    // (`shell: '*' → deny` во frontmatter, allow-правил на shell нет) — они
+    // работают только через инструменты плагина `.opencode/plugins/dev-tools.ts`
+    // (git_op, npm_run, ng_test, format_paths, node_check, parse_log).
     { "action": "shell", "resource": "*", "effect": "ask" },
 
-    { "action": "shell", "resource": "npm *", "effect": "allow" },
-    { "action": "shell", "resource": "npx *", "effect": "allow" },
-    { "action": "shell", "resource": "node *", "effect": "allow" },
-    { "action": "shell", "resource": "ng *", "effect": "allow" },
+    // Инструменты плагина проверяются отдельным action `dev_tools` (не shell),
+    // поэтому разрешения на них не открывают shell. У SDD-агентов во frontmatter:
+    // `dev_tools '*' → deny` + allow под конкретные строки команд; здесь — ask
+    // для встроенных агентов и ручных сессий.
+    { "action": "dev_tools", "resource": "*", "effect": "ask" },
 
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "git show *", "effect": "allow" },
-    { "action": "shell", "resource": "git blame *", "effect": "allow" },
-    { "action": "shell", "resource": "git branch *", "effect": "allow" },
-    { "action": "shell", "resource": "git add *", "effect": "allow" },
-    // Остальные рабочие git-команды (ls-files, rm, mv, rev-parse и т.п.)
-    // разрешены; опасные перечислены ниже как ask и перебивают это правило.
-    { "action": "shell", "resource": "git *", "effect": "allow" },
+    // Опасные команды (git commit/reset, rm, node -e …) отдельными ask-правилами
+    // не перечисляются: при базовом `shell * → ask` они и так требуют
+    // подтверждения (ask — поведение по умолчанию, если ни одно правило не
+    // совпало). У SDD-агентов shell запрещён полностью, поэтому их это не
+    // касается. Ниже остаётся только guard — он перебьёт allow, если тот
+    // когда-нибудь появится выше.
 
-    { "action": "shell", "resource": "git commit *", "effect": "ask" },
-    { "action": "shell", "resource": "git checkout *", "effect": "ask" },
-    { "action": "shell", "resource": "git switch *", "effect": "ask" },
-    { "action": "shell", "resource": "git stash *", "effect": "ask" },
+    // ── Guard: критичные файлы ─────────────────────────────────────────────
+    // Инцидент: агент sdd-test затёр AGENTS.md командой Set-Content -Value "Test".
+    // Любая shell-команда, упоминающая эти пути, переводится в ask — даже если
+    // выше появится allow. Правило стоит в конце массива: побеждает последнее
+    // совпадение.
+    { "action": "shell", "resource": "*AGENTS.md*", "effect": "ask" },
+    { "action": "shell", "resource": "*opencode.jsonc*", "effect": "ask" },
+    { "action": "shell", "resource": "*package.json*", "effect": "ask" },
+    { "action": "shell", "resource": "*SKILL.md*", "effect": "ask" },
+    { "action": "shell", "resource": "*.opencode/*", "effect": "ask" },
 
-    // Push разрешён: задачи 005 (AC-3, AC-8) требуют отправки ветки в remote.
-    // Глобальный policies задаёт allow на shell:git push * (authority 4 выше
-    // проектного), а ask там не поддерживается — поэтому правило ниже
-    // фактически справочное и подтверждения не будет.
-    { "action": "shell", "resource": "git push *", "effect": "allow" },
-
-    // Необратимые операции требуют подтверждения (ask), а не жёсткого deny:
-    // агент запрашивает доступ, а мы по ходу дописываем инструкции.
-    { "action": "shell", "resource": "git reset *", "effect": "ask" },
-    { "action": "shell", "resource": "git rebase *", "effect": "ask" },
-    { "action": "shell", "resource": "git clean *", "effect": "ask" },
-    { "action": "shell", "resource": "git filter-branch *", "effect": "ask" },
-    { "action": "shell", "resource": "git update-index *", "effect": "ask" },
-    { "action": "shell", "resource": "git -c *", "effect": "ask" },
-    { "action": "shell", "resource": "git config *", "effect": "ask" },
-    { "action": "shell", "resource": "git restore *", "effect": "ask" },
-    { "action": "shell", "resource": "git worktree *", "effect": "ask" },
-    { "action": "shell", "resource": "git apply *", "effect": "ask" },
-    { "action": "shell", "resource": "git am *", "effect": "ask" },
-    { "action": "shell", "resource": "git gc *", "effect": "ask" },
-    { "action": "shell", "resource": "git remote *", "effect": "ask" },
-    { "action": "shell", "resource": "rm *", "effect": "ask" },
-    { "action": "shell", "resource": "del *", "effect": "ask" },
-    { "action": "shell", "resource": "Remove-Item *", "effect": "ask" },
-    { "action": "shell", "resource": "rmdir *", "effect": "ask" },
-
-    // node * разрешён, поэтому опасные подстроки node -e переводим в ask.
-    { "action": "shell", "resource": "node -e *unlink*", "effect": "ask" },
-    { "action": "shell", "resource": "node -e *rmSync*", "effect": "ask" },
-    { "action": "shell", "resource": "node -e *rmdirSync*", "effect": "ask" },
-    { "action": "shell", "resource": "node -e *child_process*", "effect": "ask" },
-    { "action": "shell", "resource": "node -e *execSync*", "effect": "ask" },
+    // Тот же guard на `edit`. Shell-правила выше для SDD-агентов мертво: у них
+    // `shell: '*' → deny` целиком, они пишут файлы через `edit`/`write`. Без
+    // этих правил критичные файлы для агентов не защищены вообще. Ресурс `edit` —
+    // путь, поэтому паттерны те же (wildcard `*` включает `/`).
+    { "action": "edit", "resource": "*AGENTS.md*", "effect": "ask" },
+    { "action": "edit", "resource": "*opencode.jsonc*", "effect": "ask" },
+    { "action": "edit", "resource": "*package.json*", "effect": "ask" },
+    { "action": "edit", "resource": "*SKILL.md*", "effect": "ask" },
+    { "action": "edit", "resource": "*.opencode/*", "effect": "ask" },
   ],
 
   // ─────────────────────────────────────────────────────────────────────
@@ -126,6 +109,10 @@
         // Основная модель: 11.9B, 100% в VRAM (7.06 GiB), ~51 tok/s.
         "gemma4:12b-it-qat": {
           "limit": { "context": 65536 },
+          // Дефолт Ollama (temperature 1) шумный для агентов: модель описывала
+          // вызов субагента текстом вместо самого tool call. body мержится
+          // в каждый запрос к модели (проверено через прокси).
+          "body": { "temperature": 0.4 },
         },
         // Запасная: 9B, 100% в VRAM (6.43 GiB), ~68 tok/s, но слабее на ревью.
         "qwen3.5:9b": {

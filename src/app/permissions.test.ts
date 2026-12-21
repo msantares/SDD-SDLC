@@ -1,0 +1,30 @@
+// spec: 015-tdd-lifecycle-guard
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const AGENTS_DIR = resolve(process.cwd(), '.opencode', 'agents');
+
+function readAgent(name: string): string {
+  return readFileSync(join(AGENTS_DIR, `${name}.md`), 'utf8');
+}
+
+describe('001 — TDD Lifecycle Guard Permissions', () => {
+  it('AC-2: sdd-impl is prohibited from editing test files', () => {
+    const content = readAgent('sdd-impl');
+
+    // Права описаны в frontmatter агента (единый источник для OpenCode),
+    // а не прозой в AGENTS.md.
+    expect(content).toMatch(/resource:\s*'src\/\*\*\/\*\.spec\.ts'\s*\n\s*effect:\s*deny/);
+    expect(content).toMatch(/resource:\s*'src\/\*\*\/\*\.test\.ts'\s*\n\s*effect:\s*deny/);
+    expect(content).toMatch(/resource:\s*'e2e\/\*\*'\s*\n\s*effect:\s*deny/);
+  });
+
+  it('AC-3: sdd-test is prohibited from editing source code files', () => {
+    const content = readAgent('sdd-test');
+
+    expect(content).toMatch(/Запрещено редактирование файлов в директории `src\/\*\*`/);
+    // Разрешены только тестовые пути: `src/**` целиком не входит в allow.
+    expect(content).not.toMatch(/resource:\s*'src\/\*\*'\s*\n\s*effect:\s*allow/);
+  });
+});

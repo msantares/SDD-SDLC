@@ -16,7 +16,10 @@ permissions:
   - action: shell
     resource: '*'
     effect: deny
-  - action: shell
+  - action: dev_tools
+    resource: '*'
+    effect: deny
+  - action: dev_tools
     resource: 'npm run spec:check'
     effect: allow
 ---
@@ -28,6 +31,7 @@ permissions:
 Перед работой прочитай:
 
 - `AGENTS.md`;
+- релевантные модули `docs/rules/`: `workflow.md`, `dev_tools.md` (см. Knowledge Map в `AGENTS.md`);
 - `specs/000-template/spec.md`, `plan.md`, `tasks.md`;
 - существующие спеки `specs/NNN-*`, чтобы понять формат и выбрать следующий номер.
 

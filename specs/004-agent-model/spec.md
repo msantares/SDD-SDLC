@@ -18,17 +18,17 @@ created: 2026-12-12
 
 ## Критерии приёмки
 
-- **AC-1.** В `AGENTS.md` есть блок «Правила Angular» → нет раздела «Жёсткий порядок работы», ссылка на SKILL.md присутствует.
-- **AC-2.** В `AGENTS.md` в блоке «Команды» есть `npm run sdd:gate` и точная цепочка verify (`spec:check && sdd:gate && lint && test:ci && build`), `format:check` и e2e явно исключены из verify.
+- **AC-1.** В `AGENTS.md` отсутствуют разделы «Жёсткий порядок работы» и «Definition of Done», есть ссылка на `.opencode/skills/sdd/SKILL.md`; правила Angular вынесены в `docs/rules/angular.md` (см. спеку 011-modular-documentation), поэтому в `AGENTS.md` их блока нет.
+- **AC-2.** В `docs/rules/workflow.md` в блоке «Команды» есть `npm run sdd:gate`, а «Цепочка verify» содержит точную цепочку (`spec:check && sdd:gate && lint && test:ci && build`); `format:check` и e2e явно исключены из verify. (Блоки «Команды» и «Цепочка verify» вынесены из `AGENTS.md` в `docs/rules/workflow.md` спекой 011-modular-documentation.)
 - **AC-3.** В `AGENTS.md` не используется `any`, все публичные API имеют явные типы.
 - **AC-4.** В `SKILL.md` есть раздел «Формат tasks.md» с правилом непрерывного `[x]` и диапазонами AC-2…AC-6 / AC-2-AC-6.
 - **AC-5.** В `AGENTS.md` нет заголовков Definition of Done, а DoD совпадает с SKILL.md (ссылка на sdd-spec для обновления статусов).
 - **AC-6.** В `specs/004-agent-model/spec.md` перечислены все агенты и их права (`edit/shell`) из metadata в формате таблицы.
-- **AC-7.** В `.github/CODEOWNERS` есть правила для `scripts/`, `.opencode/`, `AGENTS.md`, `package.json` (required review).
+- **AC-7.** В `.github/CODEOWNERS` есть правила для `scripts/`, `.opencode/`, `AGENTS.md`, `package.json`. Обязательность ревью задаётся branch protection rules платформы и не может быть выражена в файле CODEOWNERS, поэтому в тесте проверяется только наличие правил по путям.
 - **AC-8.** В `specs/004-agent-model/spec.md` описаны сценарии защиты гейта от правок (CODEOWNERS, разделение sdd-impl на продукт/инфраструктуру, текстовое правило).
 - **AC-9.** В `.github/workflows/ci.yml` e2e job стоит после unit и запускается независимо в CI, а не только внутри verify.
 - **AC-10.** В `.opencode/skills/sdd/SKILL.md` есть раздел «Стоп-условия и эскалация» после «Инварианты» с тремя правилами и триггерами эскалации.
-- **AC-11.** В `AGENTS.md` блок «Чего не делать» ссылается на раздел «Стоп-условия и эскалация».
+- **AC-11.** Раздел «Стоп-условия и эскалация» определён в `SKILL.md`; `docs/rules/workflow.md` ссылается на `SKILL.md` как на источник регламента и не пересказывает этот раздел; `AGENTS.md` его не дублирует. (Блок «Чего не делать» из `AGENTS.md` удалён спекой 011-modular-documentation, регламент живёт в `SKILL.md`.)
 
 ## Вне области
 

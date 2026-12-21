@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4200;
-const BASE_URL = `http://localhost:${PORT}`;
+const BASE_URL = process.env['BASE_URL'] || `http://localhost:${PORT}`;
 const isCi = Boolean(process.env['CI']);
 
 export default defineConfig({

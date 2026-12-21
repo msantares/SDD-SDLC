@@ -1,73 +1,104 @@
-// spec: 008
+// spec: 008-tdd-order
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
-const skillLines = readFileSync(
-  resolve(process.cwd(), '.opencode', 'skills', 'sdd', 'SKILL.md'),
-  'utf8',
-).split(/\r?\n/);
+const SKILL_MD = resolve(process.cwd(), '.opencode', 'skills', 'sdd', 'SKILL.md');
+const AGENTS_DIR = resolve(process.cwd(), '.opencode', 'agents');
 
 function readAgent(name: string): string {
-  return readFileSync(resolve(process.cwd(), '.opencode', 'agents', name), 'utf8');
+  return readFileSync(resolve(AGENTS_DIR, `${name}.md`), 'utf8');
 }
 
-/** Returns the numbered steps of the "Порядок конвейера" section as `[number, text]`. */
-function pipelineSteps(): [number, string][] {
-  const start = skillLines.findIndex((line) => line.trim() === '## Порядок конвейера');
-  const steps: [number, string][] = [];
-  for (let i = start + 1; i > 0 && i < skillLines.length; i++) {
-    const line = skillLines[i]!;
-    if (/^##\s/.test(line)) {
+/**
+ * Раздел «Порядок конвейера» из SKILL.md: строки до следующего заголовка.
+ * AC-1 и AC-2 читают именно его, а не весь файл.
+ */
+function pipelineSection(): string[] {
+  const lines = readFileSync(SKILL_MD, 'utf8').split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === '## Порядок конвейера');
+  if (start === -1) {
+    throw new Error('в SKILL.md нет раздела "## Порядок конвейера"');
+  }
+  const body: string[] = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^#{1,6}\s/.test(lines[i])) {
       break;
     }
-    const match = /^(\d+)\.\s+(.*)$/.exec(line.trim());
-    if (match) {
-      steps.push([Number(match[1]), match[2]!]);
+    body.push(lines[i]);
+  }
+  return body;
+}
+
+/** Значение поля `steps` из YAML-frontmatter агента. */
+function stepsOf(name: string): number {
+  const match = /^steps:\s*(\d+)\s*$/m.exec(readAgent(name));
+  if (match === null) {
+    throw new Error(`у ${name}.md нет поля steps`);
+  }
+  return Number(match[1]);
+}
+
+/** Правила `edit` из frontmatter агента: { resource, effect }. */
+function editRules(name: string): { resource: string; effect: string }[] {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readAgent(name))?.[1] ?? '';
+  const rules: { resource: string; effect: string }[] = [];
+  let action = '';
+  let resource = '';
+  for (const raw of frontmatter.split(/\r?\n/)) {
+    const line = raw.trim();
+    const actionMatch = /^-\s*action:\s*([a-z_]+)\s*$/.exec(line);
+    if (actionMatch !== null) {
+      action = actionMatch[1];
+      continue;
+    }
+    if (action !== 'edit') {
+      continue;
+    }
+    const resourceMatch = /^resource:\s*(.+?)\s*$/.exec(line);
+    if (resourceMatch !== null) {
+      resource = resourceMatch[1].replace(/^['"]|['"]$/g, '');
+      continue;
+    }
+    const effectMatch = /^effect:\s*([a-z]+)\s*$/.exec(line);
+    if (effectMatch !== null) {
+      rules.push({ resource, effect: effectMatch[1] });
+      action = '';
     }
   }
-  return steps;
+  return rules;
 }
 
-function stepOf(agent: string): [number, string] {
-  const found = pipelineSteps().find(([, text]) => text.includes(agent));
-  expect(found, `шаг ${agent} отсутствует`).toBeDefined();
-  return found!;
-}
+describe('TDD order in pipeline (AC-1..AC-4)', () => {
+  it('AC-1: sdd-test comes before sdd-impl in SKILL.md', () => {
+    const body = pipelineSection();
+    const testIdx = body.findIndex((line) => line.includes('`sdd-test`'));
+    const implIdx = body.findIndex((line) => line.includes('`sdd-impl`'));
 
-function agentSteps(name: string): number {
-  const match = /^steps:\s*(\d+)\s*$/m.exec(readAgent(name));
-  expect(match, `нет поля steps у ${name}`).not.toBeNull();
-  return Number(match![1]);
-}
-
-describe('pipeline order', () => {
-  it('AC-1: runs sdd-test before sdd-impl', () => {
-    const testStep = stepOf('`sdd-test`');
-    const implStep = stepOf('`sdd-impl`');
-
-    expect(testStep[0]).toBeLessThan(implStep[0]);
+    expect(testIdx).toBeGreaterThanOrEqual(0);
+    expect(implIdx).toBeGreaterThanOrEqual(0);
+    expect(testIdx).toBeLessThan(implIdx);
   });
 
-  it('AC-2: describes the red phase of the test step', () => {
-    const [, text] = stepOf('`sdd-test`');
+  it('AC-2: sdd-test step describes red-phase', () => {
+    const body = pipelineSection();
+    const step = body.find((line) => line.includes('`sdd-test`')) ?? '';
 
-    expect(text.toLowerCase()).toContain('падает');
-    expect(text.toLowerCase()).toMatch(/до реализации/);
+    expect(step).toMatch(/red-фаз/i);
+    expect(step).toMatch(/падает|до реализации/);
   });
 
-  it('AC-3: gives both agents at least 40 steps', () => {
-    expect(agentSteps('sdd-test.md')).toBeGreaterThanOrEqual(40);
-    expect(agentSteps('sdd-impl.md')).toBeGreaterThanOrEqual(40);
+  it('AC-3: sdd-test and sdd-impl steps >= 40', () => {
+    expect(stepsOf('sdd-test')).toBeGreaterThanOrEqual(40);
+    expect(stepsOf('sdd-impl')).toBeGreaterThanOrEqual(40);
   });
 
-  it('AC-4: keeps sdd-test limited to test files', () => {
-    const agent = readAgent('sdd-test.md');
+  it('AC-4: sdd-test edit restricted to test files', () => {
+    const rules = editRules('sdd-test');
+    const allow = rules.filter((rule) => rule.effect === 'allow').map((rule) => rule.resource);
+    const deny = rules.filter((rule) => rule.effect === 'deny').map((rule) => rule.resource);
 
-    expect(agent).toMatch(/resource:\s*'\*'\s*\n\s*effect:\s*deny/);
-    expect(agent).toMatch(/resource:\s*'src\/\*\*\/\*\.spec\.ts'\s*\n\s*effect:\s*allow/);
-    expect(agent).toMatch(/resource:\s*'e2e\/\*\*'\s*\n\s*effect:\s*allow/);
-    expect(agent).not.toMatch(/resource:\s*'src\/app\/\*\*'\s*\n\s*effect:\s*allow/);
+    expect(deny).toContain('*');
+    expect([...allow].sort()).toEqual(['e2e/**', 'src/**/*.spec.ts', 'src/**/*.test.ts'].sort());
   });
 });

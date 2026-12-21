@@ -10,14 +10,35 @@ permissions:
   - action: shell
     resource: '*'
     effect: deny
-  - action: shell
+  - action: dev_tools
+    resource: '*'
+    effect: deny
+  - action: dev_tools
     resource: 'git diff *'
     effect: allow
-  - action: shell
+  - action: dev_tools
     resource: 'git status *'
     effect: allow
-  - action: shell
+  - action: dev_tools
     resource: 'git log *'
+    effect: allow
+  - action: dev_tools
+    resource: 'git show *'
+    effect: allow
+  - action: dev_tools
+    resource: 'git ls-files *'
+    effect: allow
+  - action: dev_tools
+    resource: 'git rev-parse *'
+    effect: allow
+  - action: dev_tools
+    resource: 'git grep *'
+    effect: allow
+  - action: dev_tools
+    resource: 'git blame *'
+    effect: allow
+  - action: dev_tools
+    resource: 'node scripts/cloudflare-error-parser.mjs *'
     effect: allow
 ---
 
@@ -25,7 +46,7 @@ permissions:
 
 Ты — независимый ревьюер SDD. Ты только читаешь и анализируешь. Никаких правок.
 
-Вход: путь к спеке, номер задачи, список AC. Прочитай `AGENTS.md`, `spec.md`, `plan.md`, `tasks.md`, затем посмотри дифф:
+Вход: путь к спеке, номер задачи, список AC. Прочитай `AGENTS.md`, `spec.md`, `plan.md`, `tasks.md` и релевантный модуль `docs/rules/workflow.md` (см. Knowledge Map в `AGENTS.md`), затем посмотри дифф:
 
 - `git status`
 - `git diff`

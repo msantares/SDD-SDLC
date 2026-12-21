@@ -1,6 +1,6 @@
-// spec: 007
+// spec: 007-test-quality-gates
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { execPath } from 'node:process';
@@ -8,234 +8,203 @@ import { execPath } from 'node:process';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const gatePath = resolve(process.cwd(), 'scripts', 'sdd-gate.mjs');
-const countPath = resolve(process.cwd(), 'scripts', 'count-tests.mjs');
-const strykerPath = resolve(process.cwd(), 'stryker.config.json');
+const root = process.cwd();
+
 const roots: string[] = [];
 
-interface FixtureOptions {
-  readonly acCount?: number;
-  readonly testFile?: Readonly<Record<string, string>>;
-  readonly baseline?: Readonly<Record<string, number>> | undefined;
-}
-
-function specFile(acCount: number): string {
-  const criteria = Array.from(
-    { length: acCount },
-    (_, index) => `- **AC-${index + 1}.** Дано что-то, когда проверка, тогда результат.`,
-  ).join('\n');
-  return [
-    '---',
-    'id: 001',
-    'status: approved',
-    '---',
-    '',
-    '# Fixture',
-    '',
-    '## Критерии приёмки',
-    '',
-    criteria,
-    '',
-  ].join('\n');
-}
-
-function tasksFile(acCount: number): string {
-  const tasks = Array.from(
-    { length: acCount },
-    (_, index) => `- [ ] ${index + 1}. Задача AC-${index + 1}`,
-  ).join('\n');
-  return ['---', 'id: 001', 'status: approved', '---', '', '# Задачи', '', tasks, ''].join('\n');
-}
-
-function createRoot(options: FixtureOptions = {}): string {
-  const { acCount = 1, testFile = {}, baseline } = options;
-  const root = mkdtempSync(join(tmpdir(), 'sdd-gate-007-'));
-  roots.push(root);
-
-  const specDir = join(root, 'specs', '001-fixture');
-  mkdirSync(specDir, { recursive: true });
-  writeFileSync(join(specDir, 'spec.md'), specFile(acCount));
-  writeFileSync(join(specDir, 'tasks.md'), tasksFile(acCount));
-
-  for (const [relative, content] of Object.entries(testFile)) {
-    const file = join(root, relative);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, content);
+function createRoot(files: Readonly<Record<string, string>>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'sdd-gate-'));
+  roots.push(dir);
+  for (const [relPath, content] of Object.entries(files)) {
+    const fullPath = join(dir, relPath);
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, content);
   }
-
-  if (baseline !== undefined) {
-    const scriptsDir = join(root, 'scripts');
-    mkdirSync(scriptsDir, { recursive: true });
-    writeFileSync(join(scriptsDir, 'test-count-baseline.json'), JSON.stringify(baseline));
-  }
-
-  return root;
+  return dir;
 }
 
-function runGate(root: string): { status: number | null; stderr: string } {
-  const result = spawnSync(execPath, [gatePath, '--root', root], { encoding: 'utf8' });
-  return { status: result.status, stderr: String(result.stderr ?? '') };
+interface GateResult {
+  status: number | null;
+  stderr: string;
 }
 
-function testFileContent(specs: readonly string[], acIds: readonly string[]): string {
-  const declarations = specs.length > 0 ? `// spec: ${specs.join(', ')}\n` : '';
-  const tests = acIds.map((id) => `it('${id}: поведение', () => {});`).join('\n');
-  return [declarations, tests, ''].join('\n');
+function runGate(files: Record<string, string>): GateResult {
+  const dir = createRoot(files);
+  const result = spawnSync(execPath, [gatePath, '--root', dir], { encoding: 'utf8' });
+  return { status: result.status, stderr: result.stderr ?? '' };
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+/**
+ * Фикстура: спека с AC-1..AC-N и один тестовый файл.
+ * `testAc` — какие AC упомянуты в названиях тестов.
+ */
+function specFixture(acCount: number, testAc: number[]): Record<string, string> {
+  const acs = Array.from({ length: acCount }, (_, i) => `- **AC-${i + 1}.** Criterion ${i + 1}`).join('\n');
+  const testTitles = testAc
+    .map((n) => `  it('AC-${n}: works', () => {\n    expect(true).toBe(true);\n  });`)
+    .join('\n');
+  return {
+    'specs/007-test-quality-gates/spec.md': `---\nid: 007\nstatus: draft\n---\n\n## Критерии приёмки\n\n${acs}\n`,
+    'specs/007-test-quality-gates/tasks.md': `# Задачи\n\n${Array.from(
+      { length: acCount },
+      (_, i) => `- [ ] ${i + 1}. Задача (AC-${i + 1})`,
+    ).join('\n')}\n`,
+    'src/tooling/007-test-quality-gates.spec.ts': [
+      '// spec: 007-test-quality-gates',
+      "import { describe, it, expect } from 'vitest';",
+      '',
+      "describe('007', () => {",
+      testTitles,
+      '});',
+      '',
+    ].join('\n'),
+  };
+}
 
-describe('sdd-gate: AC ↔ test', () => {
-  it('AC-1: fails when an AC of the spec is not mentioned by any test', () => {
-    const root = createRoot({
-      acCount: 2,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1']) },
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('AC-2');
+describe('007 — Зелёный verify и машинные гарантии качества тестов', () => {
+  afterEach(() => {
+    for (const dir of roots) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    roots.length = 0;
   });
 
-  it('AC-1: passes when every AC of the spec is mentioned', () => {
-    const root = createRoot({
-      acCount: 2,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1', 'AC-2']) },
-    });
+  it('AC-1: every AC of a spec must be mentioned in a test title', () => {
+    const ok = runGate(specFixture(2, [1, 2]));
+    expect(ok.status, ok.stderr).toBe(0);
 
-    expect(runGate(root).status).toBe(0);
+    const missing = runGate(specFixture(2, [1]));
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain('AC-2 не упомянут ни в одном тесте');
   });
 
-  it('AC-2: fails when a test file has AC labels but no spec declaration', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent([], ['AC-1']) },
+  it('AC-2: AC label without a spec declaration fails the gate', () => {
+    const files = specFixture(1, [1]);
+    delete files['src/tooling/007-test-quality-gates.spec.ts'];
+    const result = runGate({
+      ...files,
+      'src/tooling/007-test-quality-gates.spec.ts': [
+        "import { describe, it, expect } from 'vitest';",
+        '',
+        "describe('007', () => {",
+        "  it('AC-1: works', () => {",
+        '    expect(true).toBe(true);',
+        '  });',
+        '});',
+        '',
+      ].join('\n'),
     });
 
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('src/app/a.spec.ts');
-    expect(result.stderr).toContain('// spec: NNN');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('есть AC-метки, но нет объявления');
   });
 
-  it('AC-2: fails when the declaration points to a missing spec', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['009'], ['AC-1']) },
+  it('AC-3: phantom AC label fails the gate', () => {
+    const result = runGate(specFixture(2, [1, 3]));
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('фантомная метка AC-3');
+  });
+
+  it('AC-4: two spec declarations in one file fail the gate', () => {
+    const files = specFixture(1, [1]);
+    files['src/tooling/007-test-quality-gates.spec.ts'] = [
+      '// spec: 007-test-quality-gates',
+      '// spec: 002-sdd-guardrails',
+      "import { describe, it, expect } from 'vitest';",
+      '',
+      "describe('007', () => {",
+      "  it('AC-1: works', () => {",
+        '    expect(true).toBe(true);',
+      '  });',
+      '});',
+      '',
+    ].join('\n');
+    const result = runGate(files);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('файл объявляет 2 спеки');
+  });
+
+  it('AC-5: baseline lower than actual test count is allowed, higher fails', () => {
+    const files = specFixture(1, [1]);
+    files['scripts/test-count-baseline.json'] = JSON.stringify(
+      { 'src/tooling/007-test-quality-gates.spec.ts': 99 },
+      null,
+      2,
+    );
+    const result = runGate(files);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('в baseline 99');
+  });
+
+  it('AC-6: file deleted but present in baseline fails the gate', () => {
+    const files = specFixture(1, [1]);
+    delete files['src/tooling/007-test-quality-gates.spec.ts'];
+    files['scripts/test-count-baseline.json'] = JSON.stringify(
+      { 'src/tooling/007-test-quality-gates.spec.ts': 1 },
+      null,
+      2,
+    );
+    const result = runGate(files);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('удалён, но есть в baseline');
+  });
+
+  it('AC-7: gate skips baseline check when baseline file is absent', () => {
+    const result = runGate(specFixture(1, [1]));
+
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it('AC-8: npm run test:count rewrites baseline', () => {
+    const dir = createRoot({
+      'src/app/app.spec.ts': [
+        "import { describe, it, expect } from 'vitest';",
+        '',
+        "describe('Test', () => {",
+        "  it('should work', () => {",
+        '    expect(true).toBe(true);',
+        '  });',
+        '});',
+        '',
+      ].join('\n'),
     });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('несуществующую спеку');
-  });
-
-  it('AC-3: fails when the AC label is absent from the declared spec', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1', 'AC-7']) },
+    // npm — .cmd на Windows, без shell spawn его не находит.
+    const result = spawnSync('npm', ['run', 'test:count', '--', '--root', dir], {
+      shell: true,
+      encoding: 'utf8',
     });
+    expect(result.status, result.stderr).toBe(0);
 
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('фантомная метка AC-7');
+    const baselinePath = join(dir, 'scripts', 'test-count-baseline.json');
+    expect(existsSync(baselinePath)).toBe(true);
+    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as Record<string, number>;
+    expect(baseline['src/app/app.spec.ts']).toBe(1);
   });
 
-  it('AC-4: fails when a test file declares two specs', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001', '002'], ['AC-1']) },
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('допустима одна');
-  });
-});
-
-describe('test count baseline script', () => {
-  it('AC-8: rewrites the baseline from the actual test files', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1']) },
-    });
-
-    const result = spawnSync(execPath, [countPath, '--root', root], { encoding: 'utf8' });
-    expect(result.status).toBe(0);
-
-    const baseline = JSON.parse(
-      readFileSync(join(root, 'scripts', 'test-count-baseline.json'), 'utf8'),
-    ) as Record<string, number>;
-    expect(baseline['src/app/a.spec.ts']).toBe(1);
-  });
-});
-
-describe('mutation testing', () => {
-  it('AC-9: Stryker targets src/app/core and has a break threshold', () => {
-    const config = JSON.parse(readFileSync(strykerPath, 'utf8')) as {
-      testRunner?: string;
-      mutate?: string[];
-      thresholds?: { break?: number };
+  it('AC-9: mutation config and threshold are pinned in the repository', () => {
+    // Фактический прогон Stryker занимает >40 с и зависит от окружения, поэтому
+    // в unit-набор не входит: здесь проверяется зафиксированная конфигурация
+    // (target `src/app/core/**` и порог break). Прогон мутаций — job CI.
+    const configPath = resolve(root, 'stryker.config.json');
+    expect(existsSync(configPath)).toBe(true);
+    const config = JSON.parse(readFileSync(configPath, 'utf8')) as {
+      mutate: string[];
+      thresholds: { break: number };
     };
-    const scripts = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as {
-      scripts?: Record<string, string>;
-    };
 
-    expect(config.testRunner).toBe('vitest');
-    expect(config.mutate?.some((glob) => glob.includes('src/app/core'))).toBe(true);
-    expect(typeof config.thresholds?.break).toBe('number');
-    expect(scripts.scripts?.['mutation']).toContain('stryker');
+    expect(config.mutate.some((pattern) => pattern.startsWith('src/app/core/'))).toBe(true);
+    expect(typeof config.thresholds.break).toBe('number');
+    expect(config.thresholds.break).toBeGreaterThan(0);
   });
 
-  it('AC-10: ignores Stryker output directories', () => {
-    const gitignore = readFileSync(resolve(process.cwd(), '.gitignore'), 'utf8');
+  it('AC-10: .gitignore contains /stryker and /reports', () => {
+    const content = readFileSync(resolve(root, '.gitignore'), 'utf8');
 
-    expect(gitignore).toContain('/stryker');
-    expect(gitignore).toContain('/reports');
-  });
-});
-
-describe('sdd-gate: test count baseline', () => {
-  it('AC-5: fails when a file declares fewer tests than the baseline', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1']) },
-      baseline: { 'src/app/a.spec.ts': 5 },
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('src/app/a.spec.ts');
-    expect(result.stderr).toContain('в baseline 5');
-  });
-
-  it('AC-6: fails when a file listed in the baseline is deleted', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1']) },
-      baseline: { 'src/app/removed.spec.ts': 3 },
-    });
-
-    const result = runGate(root);
-
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain('src/app/removed.spec.ts');
-  });
-
-  it('AC-7: skips the check when the baseline is absent', () => {
-    const root = createRoot({
-      acCount: 1,
-      testFile: { 'src/app/a.spec.ts': testFileContent(['001'], ['AC-1']) },
-    });
-
-    expect(runGate(root).status).toBe(0);
+    expect(content).toContain('/stryker');
+    expect(content).toContain('/reports');
   });
 });

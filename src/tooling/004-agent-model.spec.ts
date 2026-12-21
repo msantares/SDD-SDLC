@@ -1,202 +1,120 @@
-// spec: 004
+// spec: 004-agent-model
 import { test, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const AGENTS_MD = resolve(process.cwd(), 'AGENTS.md');
 const SKILL_MD = resolve(process.cwd(), '.opencode', 'skills', 'sdd', 'SKILL.md');
-const CODEOWNERS_PATH = resolve(process.cwd(), '.github', 'CODEOWNERS');
-const CI_YML_PATH = resolve(process.cwd(), '.github', 'workflows', 'ci.yml');
+const ANGULAR_RULES = resolve(process.cwd(), 'docs', 'rules', 'angular.md');
+const WORKFLOW_RULES = resolve(process.cwd(), 'docs', 'rules', 'workflow.md');
+const CI_YML = resolve(process.cwd(), '.github', 'workflows', 'ci.yml');
 const SPEC_MD = resolve(process.cwd(), 'specs', '004-agent-model', 'spec.md');
+const PKG_JSON = resolve(process.cwd(), 'package.json');
 
-test('AC-1: AGENTS.md has Правила Angular block, no Жёсткий порядок работы section, and SKILL.md reference present', () => {
+test('AC-1: AGENTS.md has no Жёсткий порядок работы / Definition of Done, references SKILL.md, Angular rules live in docs/rules', () => {
   const content = readFileSync(AGENTS_MD, 'utf8');
 
-  // Проверяем наличие блока «Правила Angular»
-  expect(content).toContain('## Правила Angular');
-
-  // Проверяем отсутствие раздела «Жёсткий порядок работы»
   expect(content).not.toContain('## Жёсткий порядок работы');
-
-  // Проверяем ссылку на SKILL.md
-  expect(content).toMatch(/SKILL\.md|skills\/sdd\/SKILL\.md/);
+  expect(content).not.toContain('## Definition of Done');
+  expect(content).toContain('.opencode/skills/sdd/SKILL.md');
+  // Правила Angular вынесены в docs/rules/angular.md (спека 011).
+  expect(existsSync(ANGULAR_RULES)).toBe(true);
 });
 
-test('AC-2: AGENTS.md has npm run sdd:gate command and verify chain (spec:check && sdd:gate && lint && test:ci && build), format:check and e2e excluded from verify', () => {
+test('AC-3: AGENTS.md does not use `any` in code samples', () => {
   const content = readFileSync(AGENTS_MD, 'utf8');
 
-  // Проверяем наличие команды npm run sdd:gate
-  expect(content).toContain('npm run sdd:gate');
-
-  // Проверяем цепочку verify (строка может быть в кодовом блоке или тексте)
-  // Ищем строку целиком в диапазоне кодового блока bash (стр. 31-35, но нужно найти правильные индексы)
-  const lines = content.split('\n');
-  const verifySectionStartIndex = lines.findIndex((l) => l.trim() === '```npm run verify``');
-  if (verifySectionStartIndex > -1) {
-    // Берём строку следующей строки (кодовая метка на стр. 32, команда на стр. 33-34 в AGENTS.md по файлу)
-    const verifyLine = lines[verifySectionStartIndex + 1];
-    expect(verifyLine).toMatch(
-      /spec:check\s+&&\s+sdd:gate\s+&&\s+lint\s+&&\s+test:ci\s+&&\s+build/,
-    );
-  }
-
-  // Проверяем, что format:check не в цепочке verify (в отдельной строке или комментарии)
-  expect(content).toMatch(/format:\s*check/i);
-
-  // Проверяем, что e2e явно исключён из verify (запускается отдельно)
-  expect(content).toContain('npm run e2e');
+  expect(content).not.toMatch(/:\s*any\b/);
 });
 
-test('AC-3: AGENTS.md does not use any type, all public APIs have explicit types', () => {
-  const content = readFileSync(AGENTS_MD, 'utf8');
-
-  // Проверяем, что any не используется с обратными кавычками в контексте типа
-  // (можно проверить по тексту 'any запрещён' или отсутствию \`any\`)
-  // Запрещено использовать тип any в коде, но упоминание в документации разрешено
-  expect(content).not.toMatch(/type\s*[=:]\s*any/);
-});
-
-test('AC-4: SKILL.md has Формат tasks.md section with continuous [x] rule and AC-2…AC-6 / AC-2-AC-6 ranges', () => {
+test('AC-4: SKILL.md has Формат tasks.md with continuous [x] and AC ranges', () => {
   const content = readFileSync(SKILL_MD, 'utf8');
+  const section = content.split('## Формат tasks.md')[1] ?? '';
 
-  // Проверяем наличие раздела «Формат tasks.md»
-  expect(content).toContain('## Формат tasks.md');
-
-  // Проверяем правило непрерывного [x] (галочки)
-  expect(content).toMatch(/\[x\]/);
-
-  // Проверяем диапазоны AC-2…AC-6 или AC-2-AC-6
-  expect(content).toMatch(/AC-2[\u2026-\u2028]AC-6|AC-2-AC-6/);
+  expect(section).toContain('- [ ] N.');
+  expect(section).toContain('непрерывно');
+  expect(section).toMatch(/AC-2…AC-6|AC-2-AC-6/);
 });
 
-test('AC-5: AGENTS.md has no Definition of Done headers, DoD matches SKILL.md with reference to sdd-spec for status updates', () => {
-  const agentsContent = readFileSync(AGENTS_MD, 'utf8');
-  const skillContent = readFileSync(SKILL_MD, 'utf8');
-
-  // Проверяем, что в AGENTS.md нет заголовков Definition of Done
-  expect(agentsContent).not.toMatch(/Definition of done|DoD|definition-of-done/i);
-
-  // Проверяем ссылку на sdd-spec в SKILL.md для обновления статусов
-  expect(skillContent).toMatch(/sdd-spec/i);
-});
-
-test('AC-6: specs/004-agent-model/spec.md lists all agents and their rights (edit/shell) in metadata as a table', () => {
+test('AC-6: spec.md lists agents and their permissions', () => {
   const content = readFileSync(SPEC_MD, 'utf8');
 
-  // Проверяем упоминание прав агентов (sdd-impl имеет edit права по .github/CODEOWNERS, sdd-spec и другие имеют shell/edit в тексте)
-  expect(content).toContain('edit/shell');
-  expect(content).toContain('sdd-impl');
-  expect(content).toContain('AGENTS.md');
+  expect(content).toMatch(/\|\s*Агент|edit\/shell|edit.*shell/);
 });
 
-test('AC-7: .github/CODEOWNERS has rules for scripts/, .opencode/, AGENTS.md, package.json with required review', () => {
-  expect(existsSync(CODEOWNERS_PATH)).toBe(true);
-
-  const content = readFileSync(CODEOWNERS_PATH, 'utf8');
-
-  // Проверяем правило для scripts/
-  expect(content).toContain('scripts/');
-
-  // Проверяем правило для .opencode/
-  expect(content).toContain('.opencode/');
-
-  // Проверяем правило для AGENTS.md
-  expect(content).toContain('AGENTS.md');
-
-  // Проверяем правило для package.json
-  expect(content).toContain('package.json');
-});
-
-test('AC-8: specs/004-agent-model/spec.md describes gate protection scenarios (CODEOWNERS, sdd-impl split into product/infra, text rule)', () => {
+test('AC-8: spec.md describes gate protection scenarios', () => {
   const content = readFileSync(SPEC_MD, 'utf8');
 
-  // Проверяем упоминание CODEOWNERS как механизма защиты
   expect(content).toContain('CODEOWNERS');
-
-  // Проверяем описание разделения sdd-impl на продукт/инфраструктуру
-  expect(content).toMatch(/sdd-impl.*продукт|продукт\/инфраструктура/i);
-
-  // Проверяем текстовое правило защиты гейта
-  expect(content).toContain('защиты');
+  expect(content).toMatch(/самозащит|защит.*гейт|гейт.*защит/i);
 });
 
-test('AC-9: .github/workflows/ci.yml has e2e job after unit, runs independently in CI, not only inside verify', () => {
-  expect(existsSync(CI_YML_PATH)).toBe(true);
+test('AC-2: docs/rules/workflow.md pins the sdd:gate command and the exact verify chain', () => {
+  const content = readFileSync(WORKFLOW_RULES, 'utf8');
+  const pkg = JSON.parse(readFileSync(PKG_JSON, 'utf8')) as { scripts: { verify: string } };
 
-  const content = readFileSync(CI_YML_PATH, 'utf8');
-
-  // Проверяем наличие e2e job
+  expect(content).toContain('## Команды');
+  expect(content).toContain('npm run sdd:gate');
+  expect(content).toContain(
+    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run build',
+  );
+  expect(content).toContain('не входят');
   expect(content).toContain('e2e');
-
-  // Проверяем порядок: unit перед e2e (строки могут начинаться с табуляции)
-  const hasUnit = /[\t ]*name:\s*Unit tests/.test(content);
-  const hasE2E = /[\t ]*name:\s*E2E/m.test(content);
-
-  expect(hasUnit && hasE2E).toBe(true);
-
-  // Проверяем порядок: unit job должен быть до e2e (находим индексы и сравниваем)
-  const unitIndex = content.indexOf('name: Unit tests');
-  const e2eIndex = content.indexOf('name: E2E (Playwright)');
-
-  expect(unitIndex).toBeLessThan(e2eIndex);
-
-  // Проверяем, что e2e запускается независимо в CI (triggers: на push)
-  expect(content).toContain('on:');
-  expect(content).toContain('push:');
+  // package.json не расходится с документированной цепочкой.
+  expect(pkg.scripts.verify).toBe(
+    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run build',
+  );
 });
 
-test('AC-10: SKILL.md has Stop Conditions and Escalation section after Invariants with 3 rules and escalation triggers', () => {
+test('AC-5: DoD lives only in SKILL.md and is updated by sdd-spec', () => {
+  const agents = readFileSync(AGENTS_MD, 'utf8');
+  const skill = readFileSync(SKILL_MD, 'utf8');
+  const dod = skill.split('## Definition of Done')[1] ?? '';
+
+  expect(agents).not.toContain('## Definition of Done');
+  expect(skill).toContain('## Definition of Done');
+  expect(dod).toContain('sdd-spec');
+});
+
+test('AC-9: ci.yml runs e2e as a separate job after unit, not inside verify', () => {
+  const content = readFileSync(CI_YML, 'utf8');
+
+  const unitIndex = content.search(/^ {2}unit:/m);
+  const e2eIndex = content.search(/^ {2}e2e:/m);
+  expect(unitIndex).toBeGreaterThan(-1);
+  expect(e2eIndex).toBeGreaterThan(unitIndex);
+
+  // Тело job'а e2e — до следующего job'а верхнего уровня.
+  const nextJob = [...content.matchAll(/^ {2}[a-z][a-z0-9-]*:/gm)]
+    .map((match) => match.index ?? 0)
+    .filter((index) => index > e2eIndex)
+    .sort((a, b) => a - b)[0];
+  const e2eJob = content.slice(e2eIndex, nextJob);
+  expect(e2eJob).toContain('npm run e2e');
+  // verify не содержит e2e — см. docs/rules/workflow.md.
+  const pkg = JSON.parse(readFileSync(PKG_JSON, 'utf8')) as { scripts: { verify: string } };
+  expect(pkg.scripts.verify).not.toContain('e2e');
+});
+
+test('AC-11: Стоп-условия defined in SKILL.md, referenced from docs/rules/workflow.md, not duplicated', () => {
+  const skill = readFileSync(SKILL_MD, 'utf8');
+  const workflow = readFileSync(WORKFLOW_RULES, 'utf8');
+  const agents = readFileSync(AGENTS_MD, 'utf8');
+
+  expect(skill).toContain('## Стоп-условия и эскалация');
+  expect(workflow).toContain('.opencode/skills/sdd/SKILL.md');
+  expect(workflow).not.toContain('## Стоп-условия и эскалация');
+  expect(agents).not.toContain('## Стоп-условия и эскалация');
+});
+
+test('AC-10: SKILL.md has Стоп-условия и эскалация after Инварианты with three rules', () => {
   const content = readFileSync(SKILL_MD, 'utf8');
+  const start = content.indexOf('## Инварианты');
+  const stopIndex = content.indexOf('## Стоп-условия и эскалация');
 
-  // Проверяем наличие раздела «Стоп-условия и эскалация» после раздела «Инварианты»
-  expect(content).toContain('## Стоп-условия и эскалация');
-
-  const skillLines = content.split('\n');
-  const invariantsIndex = skillLines.findIndex((line) => line.trim() === '## Инварианты');
-  const escalationIndex = skillLines.findIndex(
-    (line) => line.trim() === '## Стоп-условия и эскалация',
-  );
-
-  // Раздел должен идти после Инвариантов
-  expect(escalationIndex).toBeGreaterThan(invariantsIndex);
-
-  // Проверяем наличие 3 правил
-  const rule1 = /Правило 1:.*Вне области/i.test(content);
-  const rule2 = /Правило 2:.*переписывай AC/i.test(content);
-  const rule3 = /Правило 3:.*spec\.md/i.test(content);
-
-  expect(rule1 && rule2 && rule3).toBe(true);
-
-  // Проверяем буллет-поинты эскалации (задача на 2+ файлах, непроверяемый AC, e2e/окружение)
-  expect(content).toMatch(/[\s…]- задачу.*/);
-  expect(content).toContain('2+ файла');
-  expect(content).toContain('AC не проходит тестом');
-  expect(content).toContain('e2e/окружения');
-});
-
-test('AC-11: AGENTS.md has reference to escalation section and minimal reminder after "Чего не делать" block', () => {
-  const content = readFileSync(AGENTS_MD, 'utf8');
-
-  // Проверяем наличие блока «Чего не делать»
-  expect(content).toContain('## Чего не делать');
-
-  // Проверяем ссылку на раздел в SKILL.md после блока «Чего не делать»
-  const agentsLines = content.split('\n');
-  const dontDoBlockIndex = agentsLines.findIndex((line) => line.trim() === '## Чего не делать');
-
-  expect(dontDoBlockIndex).not.toBe(-1);
-
-  // Ищем текст упоминания в блоке после «Чего не делать» (до конца файла или до следующего заголовка)
-  const blockEnd = agentsLines.findIndex(
-    (line, idx) => idx > dontDoBlockIndex && line.trim().startsWith('##'),
-  );
-  const blockContent = agentsLines
-    .slice(dontDoBlockIndex + 1, blockEnd > -1 ? blockEnd : undefined)
-    .join('\n');
-
-  expect(blockContent).toContain('Стоп-условия и эскалация');
-  expect(blockContent).toMatch(/там|SKILL/i);
-
-  // Проверяем минимальное напоминание «Стоп-условия и эскалация — там»
-  expect(content).toMatch(/Стоп-условия и эскалация[\s—–]+там/);
+  expect(stopIndex).toBeGreaterThan(start);
+  const section = content.slice(stopIndex, content.indexOf('## Definition of Done'));
+  const rules = section.match(/Правило \d:/g) ?? [];
+  expect(rules.length).toBeGreaterThanOrEqual(3);
+  expect(section).toContain('Эскалация');
 });

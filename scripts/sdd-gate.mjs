@@ -22,6 +22,11 @@ const TEMPLATE_DIR = '000-template';
 const TASK_LINE_PATTERN = /^\s*-\s\[([ xX])\]\s+(\d+)\./;
 const RANGE_PATTERNS = [/AC-(\d+)\s*…\s*AC-(\d+)/g, /AC-(\d+)\s*-\s*AC-(\d+)/g];
 const AC_ID_PATTERN = /AC-(\d+)/g;
+// Объявление критерия приёмки: строка вида `- **AC-1.**`. Обычный `AC-\d+`
+// встречается и в тексте (ссылки на чужие AC, примеры) — такие упоминания не
+// должны считаться критериями приёмки этой спеки: иначе спека 019, ссылающаяся
+// на AC-1...AC-16 чужих спецификаций, требовала бы тестов на 16 AC вместо 6.
+const AC_DECLARATION_PATTERN = /^\s*-\s+\*\*AC-(\d+)\.\*\*/gm;
 const AC_SECTION_PATTERN = /^##\s+Критерии приёмки\s*$/;
 const HEADING_PATTERN = /^##\s+/;
 const OPEN_QUESTIONS_PATTERN = /^#{1,6}\s+Открытые вопросы/;
@@ -86,11 +91,19 @@ function checkStatusAgainstTasks(status, tasks, file) {
 }
 
 function extractAcIds(specText) {
-  const ids = new Set();
-  for (const match of acceptanceSection(specText).matchAll(AC_ID_PATTERN)) {
-    ids.add(match[1]);
+  const section = acceptanceSection(specText);
+  const declared = new Set();
+  for (const match of section.matchAll(AC_DECLARATION_PATTERN)) {
+    declared.add(match[1]);
   }
-  return [...ids].sort((a, b) => Number(a) - Number(b));
+  // Fallback для спек, где AC не оформлены списком `- **AC-N.**` (например
+  // 014 с форматом `AC-1:`): тогда берём все упоминания, как раньше.
+  if (declared.size === 0) {
+    for (const match of section.matchAll(AC_ID_PATTERN)) {
+      declared.add(match[1]);
+    }
+  }
+  return [...declared].sort((a, b) => Number(a) - Number(b));
 }
 
 /**
@@ -247,7 +260,9 @@ function parsePermissions(frontmatter) {
   let current = null;
   for (const rawLine of frontmatter.split(/\r?\n/)) {
     const line = rawLine.trim();
-    const action = /^-\s*action:\s*([a-z]+)\s*$/.exec(line);
+    // Имя action может содержать подчёркивание: `dev_tools`. Пока regex был
+    // `[a-z]+`, правила dev_tools молча игнорировались парсером.
+    const action = /^-\s*action:\s*([a-z_]+)\s*$/.exec(line);
     if (action) {
       if (current !== null) {
         rules.push(current);
@@ -281,34 +296,33 @@ function hasRule(rules, action, resource, effect) {
 }
 
 const GUARDED_AGENTS = ['sdd-impl.md', 'sdd-test.md', 'sdd-orchestrator.md'];
-const REQUIRED_IMPL_EDITS = [
+// P1-1 (спека 002, AC-15): пути, которые выносят вердикт работе sdd-impl.
+// Реализатор не должен иметь на них edit allow — иначе может ослабить гейт
+// (`scripts/**`, включая sdd-gate.mjs) и сделать `npm run verify` зелёным.
+const FORBIDDEN_IMPL_EDITS = [
   'scripts/**',
   'package.json',
   '.opencode/commands/**',
   '.opencode/skills/**',
   'AGENTS.md',
+  '.opencode/agents/**',
+  'specs/**',
 ];
-const REQUIRED_IMPL_SHELLS = [
-  'node scripts/sdd-gate.mjs*',
-  'npm run sdd:gate',
-  'npm run spec:check',
-];
-const FORBIDDEN_IMPL_EDITS = ['.opencode/agents/**', 'specs/**'];
+// Команды проверок sdd-impl вызывает через action `dev_tools` (плагин
+// `.opencode/plugins/dev-tools.ts`), а не через `shell`: shell у агентов
+// запрещён полностью (см. docs/rules/dev_tools.md). Требовать shell allow —
+// баг гейта: такого правила в агенте быть не должно.
+const REQUIRED_IMPL_DEV_TOOLS = ['npm run *', 'node scripts/cloudflare-error-parser.mjs *'];
 
 function checkImplPermissions(rules, file) {
-  for (const resource of REQUIRED_IMPL_EDITS) {
-    if (!hasRule(rules, 'edit', resource, 'allow')) {
-      addError(file, `нет edit allow на ${resource}`);
-    }
-  }
-  for (const resource of REQUIRED_IMPL_SHELLS) {
-    if (!hasRule(rules, 'shell', resource, 'allow')) {
-      addError(file, `нет shell allow на ${resource}`);
-    }
-  }
   for (const resource of FORBIDDEN_IMPL_EDITS) {
     if (hasRule(rules, 'edit', resource, 'allow')) {
       addError(file, `недопустимый edit allow на ${resource}`);
+    }
+  }
+  for (const resource of REQUIRED_IMPL_DEV_TOOLS) {
+    if (!hasRule(rules, 'dev_tools', resource, 'allow')) {
+      addError(file, `нет dev_tools allow на ${resource}`);
     }
   }
 }
@@ -476,7 +490,14 @@ async function validateSpec(root, dirName) {
   checkAcCoverage(spec, tasks, tasksPath);
 }
 
-const SPEC_DECLARATION_PATTERN = /^[	 ]*\/\/[	 ]*spec:[	 ]*([0-9,\s]+)$/gm;
+// Объявление вида `// spec: NNN`, `// spec: NNN-name` или
+// `// spec: specs/NNN-name/spec.md`. Идентификатор спеки — первые три цифры
+// (id каталога `specs/NNN-имя/`), остальное — человекочитаемое уточнение.
+// Раньше паттерн требовал только `[0-9,\s]+`: объявления с дефисом и путём
+// (формат, который требует спека 018 AC-4) не распознавались, и гейт каскадом
+// ругался «нет объявления» и «AC не упомянут ни в одном тесте».
+const SPEC_DECLARATION_PATTERN = /^[ \t]*\/\/[ \t]*spec:[ \t]*(.+)$/gm;
+const SPEC_ID_PATTERN = /\b(\d{3})\b/;
 const TEST_TITLE_PATTERN =
   /(?:\bit|\btest|\bdescribe)(?:\.[A-Za-z]+)*\s*(?:\([^)]*\)\s*)?\(\s*(?:`([^`]*)`|'([^']*)'|"([^"]*)")/g;
 
@@ -484,10 +505,10 @@ function extractSpecDeclarations(text) {
   const ids = [];
   const head = text.split(/\r?\n/).slice(0, 20).join('\n');
   for (const match of head.matchAll(SPEC_DECLARATION_PATTERN)) {
-    for (const id of match[1].split(',')) {
-      const trimmed = id.trim();
-      if (trimmed !== '' && !ids.includes(trimmed)) {
-        ids.push(trimmed);
+    for (const part of match[1].split(',')) {
+      const id = SPEC_ID_PATTERN.exec(part);
+      if (id !== null && !ids.includes(id[1])) {
+        ids.push(id[1]);
       }
     }
   }

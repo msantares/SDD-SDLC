@@ -1,5 +1,5 @@
 ---
-id: 001
+id: 001-task-board
 title: Доска задач на сигналах
 status: implemented
 owner: msantares

@@ -1,73 +1,52 @@
-// spec: 006
-import { resolve } from 'node:path';
+// spec: 006-agent-handoff
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const agentsDir = resolve(process.cwd(), '.opencode', 'agents');
+const AGENTS_DIR = resolve(process.cwd(), '.opencode', 'agents');
 
 function readAgent(name: string): string {
-  return readFileSync(resolve(agentsDir, name), { encoding: 'utf8' });
+  return readFileSync(resolve(AGENTS_DIR, `${name}.md`), 'utf8');
 }
 
-const reviewAgent = readAgent('sdd-review.md');
-const orchestratorAgent = readAgent('sdd-orchestrator.md');
-const implAgent = readAgent('sdd-impl.md');
-const testAgent = readAgent('sdd-test.md');
-const specAgent = readAgent('sdd-spec.md');
+describe('Agent handoff and machine verdict (AC-1..AC-5)', () => {
+  it('AC-1: sdd-review report first line is APPROVED or CHANGES_REQUESTED', () => {
+    const reviewAgent = readAgent('sdd-review');
 
-describe('agent handoff (AC-1)', () => {
-  it('AC-1: sdd-review returns APPROVED or CHANGES_REQUESTED', () => {
     expect(reviewAgent).toContain('APPROVED');
     expect(reviewAgent).toContain('CHANGES_REQUESTED');
+    // Токены должны быть описаны как вердикты, а не просто упоминания.
+    expect(reviewAgent).toMatch(/первая строка/i);
   });
 
-  it('AC-1: verdict is described as the first line of the report', () => {
-    expect(reviewAgent).toMatch(/Первая строка отчёта/);
-  });
-});
+  it('AC-2: sdd-orchestrator passes path, number, task text and out-of-scope', () => {
+    const orchestrator = readAgent('sdd-orchestrator');
 
-describe('agent handoff (AC-2)', () => {
-  it('AC-2: orchestrator forbids pasting file contents into a subagent prompt', () => {
-    expect(orchestratorAgent).toMatch(/Не вставляй в промпт содержимое файлов/);
-  });
-
-  it('AC-2: orchestrator passes the spec path, task number, AC and scope limits', () => {
-    expect(orchestratorAgent).toMatch(/путь к спеке/);
-    expect(orchestratorAgent).toMatch(/номер и текст задачи/);
-    expect(orchestratorAgent).toMatch(/«Вне области»/);
+    expect(orchestrator).toContain('путь к спеке');
+    expect(orchestrator).toContain('номер и текст задачи');
+    expect(orchestrator).toContain('«Вне области»');
+    // Содержимое файлов не вставляется — передаётся путь.
+    expect(orchestrator).toMatch(/Не вставляй в промпт содержимое файлов|путь вместо содержимого/i);
   });
 
-  it('AC-2: orchestrator reads the verdict token instead of prose', () => {
-    expect(orchestratorAgent).toMatch(/`CHANGES_REQUESTED`/);
-  });
-});
+  it('AC-3: sdd-orchestrator suggests /compact or new session', () => {
+    const orchestrator = readAgent('sdd-orchestrator');
 
-describe('agent handoff (AC-3)', () => {
-  it('AC-3: orchestrator reminds the user about /compact after a closed task', () => {
-    expect(orchestratorAgent).toContain('/compact');
-    expect(orchestratorAgent).toMatch(/Гигиена контекста/);
-  });
-});
-
-describe('agent handoff (AC-4)', () => {
-  it('AC-4: sdd-impl re-reads the file it wrote and checks for truncation', () => {
-    expect(implAgent).toMatch(/перечитай файл через `read`/);
-    expect(implAgent).toMatch(/усеч/);
+    expect(orchestrator).toContain('/compact');
+    expect(orchestrator).toMatch(/новую сессию|новая сессия/);
   });
 
-  it('AC-4: sdd-impl splits writes by file or logical block', () => {
-    expect(implAgent).toMatch(/логическ/);
-    expect(implAgent).toMatch(/счётчик строк/);
+  it('AC-4: sdd-impl re-reads file after write', () => {
+    const implAgent = readAgent('sdd-impl');
+
+    expect(implAgent).toMatch(/перечитай файл|перечитывает файл/);
+    expect(implAgent).toMatch(/не усечён/);
   });
 
-  it('AC-4: sdd-test re-reads the file it wrote and checks for truncation', () => {
-    expect(testAgent).toMatch(/перечитай файл через `read`/);
-    expect(testAgent).toMatch(/усеч/);
-  });
-});
+  it('AC-5: sdd-spec does not copy types to spec', () => {
+    const specAgent = readAgent('sdd-spec');
 
-describe('agent handoff (AC-5)', () => {
-  it('AC-5: sdd-spec does not copy TypeScript types into the spec', () => {
-    expect(specAgent).toMatch(/Не копируй TypeScript-типы/);
-    expect(specAgent).toMatch(/Канон типов — код/);
+    expect(specAgent).toMatch(/Не копируй TypeScript-типы|не копирует TypeScript-типы/);
+    expect(specAgent).toMatch(/контракт в `plan\.md` описывай словами|описывай контракт словами/);
   });
 });

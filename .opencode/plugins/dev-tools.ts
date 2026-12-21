@@ -1,5 +1,5 @@
 import { Plugin } from '@opencode/plugin';
-import { exec, execFile, spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve, sep } from 'node:path';
 
@@ -45,7 +45,10 @@ const NPM_SCRIPTS = [
   'lint:fix',
   'test',
   'test:ci',
+  'test:sdd',
   'test:count',
+  'specs:index',
+  'traceability',
   'build',
   'format',
   'format:check',
@@ -72,7 +75,11 @@ function formatResult(command: string, code: number, stdout: string, stderr: str
   return truncate(`$ ${command}\nexit ${code}\n${out || '(no output)'}`);
 }
 
-type RunResult = { code: number; stdout: string; stderr: string };
+interface RunResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
 
 function runFile(cmd: string, args: string[], cwd: string, timeout: number): Promise<RunResult> {
   return new Promise((resolve_) => {
@@ -102,14 +109,13 @@ function runWithInput(
     let stdout = '';
     let stderr = '';
     let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (code: number, extra = '') => {
       if (settled) return;
       settled = true;
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
       resolve_({ code, stdout, stderr: stderr + extra });
     };
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       child.kill();
       finish(1, '\n[parse_log] timed out');
     }, timeout);
@@ -119,7 +125,9 @@ function runWithInput(
     child.stderr?.on('data', (d) => {
       if (stderr.length < MAX_BUFFER) stderr += String(d);
     });
-    child.stdin?.on('error', () => {});
+    child.stdin?.on('error', () => {
+      /* ignore EPIPE when the child exits before reading stdin */
+    });
     child.on('error', (err) => finish(1, `\n${String(err)}`));
     child.on('close', (code) => finish(typeof code === 'number' ? code : 1));
     child.stdin?.end(input, 'utf8');
@@ -158,7 +166,10 @@ function findOnPath(names: string[], extraDirs: string[] = []): string | null {
   return null;
 }
 
-type Runner = { cmd: string; prefix: string[] };
+interface Runner {
+  cmd: string;
+  prefix: string[];
+}
 
 // OpenCode runs on Bun, so process.execPath is opencode.exe, not node.exe.
 // Resolve the real tools from PATH and run .cmd wrappers through cmd.exe.
@@ -292,7 +303,7 @@ export default Plugin.define({
             return { content: `npm script not allowed: ${script}` };
           }
 
-          let scripts: Record<string, string> = {};
+          let scripts: Record<string, string>;
           try {
             scripts = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')).scripts ?? {};
           } catch {
@@ -345,7 +356,7 @@ export default Plugin.define({
               type: 'array',
               items: { type: 'string' },
               description:
-                'Project-relative test file paths or globs, e.g. ["src/app/core/spec_check.test.ts"].',
+                'Project-relative test file paths or globs, e.g. ["apps/web/src/app/app.spec.ts"].',
             },
           },
           required: ['files'],
@@ -474,7 +485,7 @@ export default Plugin.define({
         name: 'parse_log',
         description:
           'Extract the key error from a test log (stack trace, error line or screenshot path) ' +
-          'using scripts/cloudflare-error-parser.mjs, without a shell or pipes. ' +
+          'using packages/sdd-kit/src/cloudflare-error-parser.mjs, without a shell or pipes. ' +
           'Pass either `path` (project-relative log file) or `text` (raw log content).',
         input: {
           type: 'object',
@@ -500,9 +511,11 @@ export default Plugin.define({
             return { content: 'parse_log requires exactly one of `path` or `text`.' };
           }
 
-          const script = join(cwd, 'scripts', 'cloudflare-error-parser.mjs');
+          const script = join(cwd, 'packages', 'sdd-kit', 'src', 'cloudflare-error-parser.mjs');
           if (!existsSync(script)) {
-            return { content: 'Parser script not found: scripts/cloudflare-error-parser.mjs' };
+            return {
+              content: 'Parser script not found: packages/sdd-kit/src/cloudflare-error-parser.mjs',
+            };
           }
 
           let command: string;
@@ -528,10 +541,10 @@ export default Plugin.define({
             } catch (err) {
               return { content: `Cannot read log file ${rel}: ${String(err)}` };
             }
-            command = `node scripts/cloudflare-error-parser.mjs ${rel}`;
+            command = `node packages/sdd-kit/src/cloudflare-error-parser.mjs ${rel}`;
           } else {
             log = String(text);
-            command = `node scripts/cloudflare-error-parser.mjs <stdin>`;
+            command = `node packages/sdd-kit/src/cloudflare-error-parser.mjs <stdin>`;
           }
           if (log.length > PARSE_LOG_MAX_INPUT) {
             return {

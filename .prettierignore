@@ -5,4 +5,8 @@ node_modules
 coverage
 playwright-report
 test-results
+stryker
+reports
+specs/README.md
+.secrets
 package-lock.json

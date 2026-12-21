@@ -4,7 +4,7 @@
 /out-tsc
 
 # Dependencies
-/node_modules
+node_modules/
 
 # Tests
 /coverage
@@ -15,7 +15,8 @@
 
 # Mutation testing
 /stryker
-/reports
+/reports/*
+!/reports/traceability.md
 
 # Environments and local data
 .env

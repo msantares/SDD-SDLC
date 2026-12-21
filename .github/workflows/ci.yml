@@ -44,6 +44,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: SDD meta-tests
+        run: npm run test:sdd
+
       - name: Format check
         run: npm run format:check
 

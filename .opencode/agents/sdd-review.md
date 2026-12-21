@@ -38,7 +38,7 @@ permissions:
     resource: 'git blame *'
     effect: allow
   - action: dev_tools
-    resource: 'node scripts/cloudflare-error-parser.mjs *'
+    resource: 'node packages/sdd-kit/src/cloudflare-error-parser.mjs *'
     effect: allow
 ---
 

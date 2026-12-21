@@ -14,10 +14,13 @@ permissions:
     resource: '*'
     effect: deny
   - action: edit
-    resource: 'src/**/*.spec.ts'
+    resource: 'apps/web/src/**/*.spec.ts'
     effect: allow
   - action: edit
-    resource: 'src/**/*.test.ts'
+    resource: 'apps/web/src/**/*.test.ts'
+    effect: allow
+  - action: edit
+    resource: 'packages/sdd-kit/tests/**/*.spec.ts'
     effect: allow
   - action: edit
     resource: 'e2e/**'
@@ -38,7 +41,7 @@ permissions:
     resource: 'node --check *'
     effect: allow
   - action: dev_tools
-    resource: 'node scripts/cloudflare-error-parser.mjs *'
+    resource: 'node packages/sdd-kit/src/cloudflare-error-parser.mjs *'
     effect: allow
   - action: dev_tools
     resource: 'git status *'
@@ -92,7 +95,7 @@ permissions:
 # Ограничения
 
 - Не удаляй и не «упрощай» существующие тесты, чтобы они прошли.
-- Не меняй `src/app/**` вне тестовых файлов; если для теста нужен рефакторинг — опиши это в отчёте для `sdd-impl`.
+- Не меняй `apps/web/src/app/**` вне тестовых файлов; если для теста нужен рефакторинг — опиши это в отчёте для `sdd-impl`.
 - Не добавляй зависимости и не трогай конфигурацию тестового раннера без задачи в спеке.
 - Не выдумывай поведение, которого нет в спеке. Если AC неоднозначен — сформулируй вопрос.
 
@@ -104,7 +107,7 @@ permissions:
 
 ## Разграничение прав доступа
 
-- Запрещено редактирование файлов в директории `src/**` (кроме файлов тестов). Доступ только на чтение.
+- Запрещено редактирование файлов в директории `apps/web/src/**` (кроме файлов тестов). Доступ только на чтение.
 - Нарушение этих правил должно приводить к немедленной остановке работы.
 
 # Проверка
@@ -112,6 +115,7 @@ permissions:
 Запусти точечные тесты, которые затронул:
 
 - unit: `npm run test:ci` (или точечный запуск, если он есть в проекте);
+- мета-тесты SDD-тулинга: `npm run test:sdd`;
 - e2e: `npm run e2e`.
 
 Полный прогон и `npm run verify` делает `sdd-verify`.

@@ -1,12 +1,12 @@
 ---
-id: NNN
+id: <номер>
 title: Короткое название фичи
 status: draft
 owner: msantares
 created: YYYY-MM-DD
 ---
 
-# NNN — Название фичи
+# <номер> — Название фичи
 
 ## Контекст
 

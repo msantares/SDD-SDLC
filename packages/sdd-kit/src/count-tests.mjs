@@ -27,7 +27,7 @@ const IGNORED_DIRS = new Set([
   'playwright-report',
   'test-results',
 ]);
-const TEST_ROOTS = ['apps/web/src', 'e2e', 'packages/sdd-kit/tests'];
+export const TEST_ROOTS = ['apps/web/src', 'e2e', 'packages/sdd-kit/tests'];
 const TEST_FILE_PATTERN = /\.(spec|test)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST_DECLARATION_PATTERN =
   /(^|[^\w.])(it|test)(\.(each|skip|only|concurrent|failing)\s*\()?\s*\(/g;

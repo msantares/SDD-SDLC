@@ -57,7 +57,7 @@ export function parseLogs(log) {
  * @param {string} errorContent - The content of the error to add.
  */
 function updateTasksMd(errorContent) {
-  const tasksPath = 'specs/013-continuous-verification-cloudflare/tasks.md';
+  const tasksPath = 'specs/13-continuous-verification-cloudflare/tasks.md';
   try {
     const content = readFileSync(tasksPath, 'utf8');
 

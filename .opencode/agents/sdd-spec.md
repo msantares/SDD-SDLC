@@ -1,5 +1,5 @@
 ---
-description: Пишет и ведёт specs/NNN-*/spec.md, plan.md и tasks.md по шаблону packages/sdd-kit/templates/spec. Никогда не пишет код приложения.
+description: Пишет и ведёт specs/<номер>-*/spec.md, plan.md и tasks.md по шаблону packages/sdd-kit/templates/spec. Никогда не пишет код приложения.
 mode: subagent
 model: ollama/gemma4:12b-it-qat
 steps: 20
@@ -30,13 +30,13 @@ permissions:
 - `AGENTS.md`;
 - релевантные модули `docs/rules/`: `workflow.md`, `dev_tools.md` (см. Knowledge Map в `AGENTS.md`);
 - `packages/sdd-kit/templates/spec/spec.md`, `plan.md`, `tasks.md`;
-- существующие спеки `specs/NNN-*`, чтобы понять формат и выбрать следующий номер.
+- существующие спеки `specs/<номер>-*`, чтобы понять формат и выбрать следующий номер.
 
 # Что делать
 
 ## Новая спека
 
-1. Выбери следующий свободный номер `NNN` (каталог `specs/NNN-имя-в-kebab-case/`).
+1. Выбери следующий свободный номер `<номер>` (каталог `specs/<номер>-имя-в-kebab-case/`).
 2. Создай в нём три файла по шаблону: `spec.md`, `plan.md`, `tasks.md`.
 3. В `spec.md` заполни:
    - frontmatter: `id`, `title`, `status: draft`, `owner`, `created` (сегодняшняя дата);

@@ -4,24 +4,21 @@
  * without an approved specification behind it.
  *
  * Usage:
- *   node scripts/spec-check.mjs
- *   SPEC_REF="Implements specs/001-task-board" node scripts/spec-check.mjs
+ *   node packages/sdd-kit/src/spec-check.mjs
+ *   node packages/sdd-kit/src/spec-check.mjs --root <dir>
+ *   SPEC_REF="Implements specs/1-task-board" node packages/sdd-kit/src/spec-check.mjs
  */
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-
-const ROOT = resolve(import.meta.dirname, '..', '..', '..');
-const SPECS_DIR = join(ROOT, 'specs');
+import { fileURLToPath } from 'node:url';
+import { REFERENCE_PATTERN, STATUS_PATTERN, isValidSpecDirName, parseRoot } from './spec-parse.mjs';
 
 const REQUIRED_FILES = ['spec.md', 'plan.md', 'tasks.md'];
 const REQUIRED_SECTIONS = ['## Зачем', '## Критерии приёмки', '## Вне области'];
 const VALID_STATUSES = new Set(['draft', 'review', 'approved', 'implemented', 'archived']);
-const SPEC_DIR_PATTERN = /^\d{3}-[a-z0-9][a-z0-9-]*$/;
 const TASK_LINE_PATTERN = /^\s*-\s\[[ xX]\]\s+\S/m;
 const CHECKED_TASK_PATTERN = /^\s*-\s\[[xX]\]/m;
-const STATUS_PATTERN = /^status:\s*([a-z-]+)\s*$/m;
-const REFERENCE_PATTERN = /(?:specs\/|SPEC-)(\d{3})/g;
 
 const errors = [];
 const warnings = [];
@@ -38,8 +35,8 @@ async function readText(path) {
   return readFile(path, 'utf8');
 }
 
-async function validateSpec(dirName) {
-  const dir = join(SPECS_DIR, dirName);
+export async function validateSpec(specsDir, dirName) {
+  const dir = join(specsDir, dirName);
   const scope = `specs/${dirName}`;
 
   for (const file of REQUIRED_FILES) {
@@ -85,7 +82,7 @@ async function validateSpec(dirName) {
   }
 }
 
-async function validateReferences() {
+export async function validateReferences(specsDir) {
   const raw = process.env['SPEC_REF'] ?? '';
   const refs = [...raw.matchAll(REFERENCE_PATTERN)].map((match) => match[1]);
 
@@ -93,45 +90,57 @@ async function validateReferences() {
     if (process.env['CI'] === 'true' && process.env['SPEC_REQUIRED'] === 'true') {
       fail(
         'pull request',
-        'в описании PR нет ссылки на спеку (ожидается "specs/001-…" или "SPEC-001")',
+        'в описании PR нет ссылки на спеку (ожидается "specs/1-…" или "SPEC-1")',
       );
     }
     return;
   }
 
+  const names = await readdir(specsDir).catch(() => []);
   for (const id of new Set(refs)) {
-    const matches = await readdir(SPECS_DIR).catch(() => []);
-    const dirName = matches.find((name) => name.startsWith(`${id}-`));
+    const dirName = names.find((name) => name.startsWith(`${id}-`));
     if (!dirName) {
       fail('pull request', `ссылка на ${id}, но каталога specs/${id}-* не найдено`);
     }
   }
 }
 
-async function main() {
-  if (!existsSync(SPECS_DIR)) {
+export async function main(root) {
+  const specsDir = join(root, 'specs');
+  if (!existsSync(specsDir)) {
     fail('specs', 'каталог specs/ не найден');
     report();
     return;
   }
 
-  const entries = await readdir(SPECS_DIR, { withFileTypes: true });
-  const specDirs = entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .filter((name) => SPEC_DIR_PATTERN.test(name));
+  const entries = await readdir(specsDir, { withFileTypes: true });
+  const specDirs = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    if (!isValidSpecDirName(entry.name)) {
+      // Каталог в specs/ не по формату — ошибка, а не тихий пропуск (AC-9).
+      fail(
+        'specs',
+        `каталог ${entry.name} не соответствует формату specs/<номер>-имя/ (номер — натуральное число без ведущих нулей)`,
+      );
+      continue;
+    }
+    specDirs.push(entry.name);
+  }
 
   if (specDirs.length === 0) {
-    fail('specs', 'нет ни одной спеки в формате specs/NNN-имя/');
+    fail('specs', 'нет ни одной спеки в формате specs/<номер>-имя/');
     report();
     return;
   }
 
   for (const dirName of specDirs) {
-    await validateSpec(dirName);
+    await validateSpec(specsDir, dirName);
   }
 
-  await validateReferences();
+  await validateReferences(specsDir);
   report();
 }
 
@@ -151,4 +160,8 @@ function report() {
   console.log(`✓ spec-check: спеки в порядке (предупреждений: ${warnings.length})`);
 }
 
-await main();
+const invokedDirectly =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  await main(parseRoot(process.argv.slice(2)));
+}

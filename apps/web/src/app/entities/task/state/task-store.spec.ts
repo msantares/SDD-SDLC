@@ -1,4 +1,4 @@
-// spec: specs/001-task-board/spec.md
+// spec: specs/1-task-board/spec.md
 // Updated test count
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';

@@ -71,7 +71,7 @@ AGENTS.md               правила для AI-агентов и разраб�
    `approved` (правило из `AGENTS.md`).
 3. **План и задачи.** `plan.md` — решение и риски, `tasks.md` — мелкие чекбоксы, по одному
    за итерацию.
-4. **PR.** В описании обязательна ссылка вида `specs/001-task-board` или `SPEC-001`.
+4. **PR.** В описании обязательна ссылка вида `specs/1-task-board` или `SPEC-1`.
 5. **Валидация.** `packages/sdd-kit/src/spec-check.mjs` падает, если нет `spec.md`/`plan.md`/`tasks.md`,
    нет поля `status`, нет обязательных разделов или нет задач.
 
@@ -139,6 +139,6 @@ AGENTS.md               правила для AI-агентов и разраб�
 
 ## Что дальше
 
-Хорошие следующие спеки: `002-persistence` (localStorage), `003-drag-and-drop`,
-`004-filters`, `005-signal-forms` (валидация через `@angular/forms/signals`),
-`006-screenshot-testing` (Playwright + Storybook).
+Хорошие следующие спеки: `2-persistence` (localStorage), `3-drag-and-drop`,
+`4-filters`, `5-signal-forms` (валидация через `@angular/forms/signals`),
+`6-screenshot-testing` (Playwright + Storybook).

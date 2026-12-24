@@ -1,16 +1,96 @@
 # Permissions and Restrictions
 
+Frontmatter `.opencode/agents/*.md` — исполняемая конфигурация, этот документ — её
+человекочитаемое описание. Изменяются только вместе: правило без упоминания в документе
+и наоборот — ошибка (спека 25, AC-4).
+
 ## Agent Permissions
+
+По умолчанию всё запрещено (`effect: deny` на `*`). Ниже перечислены только правила
+`effect: allow` соответствующего агента.
 
 ### sdd-impl
 
-- **Read-only access** to the entire repository.
-- **Forbidden**: Editing any files with `*.test.ts`, `*.spec.ts`, or in the `e2e/**` directory.
+- `apps/web/**`
+- `docs/**`
+- `README.md`
+- `.github/**`
+- `npm run *`
+- `ng test --no-watch --include=*`
+- `npx prettier --write *`
+- `npx prettier --check *`
+- `node --check *`
+- `node packages/sdd-kit/src/cloudflare-error-parser.mjs *`
+- `git add *`
+- `git rm *`
+- `git status *`
+- `git diff *`
+- `git log *`
+- `git show *`
+- `git ls-files *`
+- `git rev-parse *`
+- `git grep *`
+- `git blame *`
+
+Правки тестовых файлов и `e2e/**` ему запрещены — это работа sdd-test.
+
+### sdd-orchestrator
+
+Ни правок, ни команд: разрешён только вызов субагентов `sdd-*` (сам себя не вызывает).
+
+### sdd-review
+
+- `git diff *`
+- `git status *`
+- `git log *`
+- `git show *`
+- `git ls-files *`
+- `git rev-parse *`
+- `git grep *`
+- `git blame *`
+- `node packages/sdd-kit/src/cloudflare-error-parser.mjs *`
+
+### sdd-spec
+
+- `specs/**`
+- `npm run spec:check`
 
 ### sdd-test
 
-- **Read-only access** to the entire repository.
-- **Forbidden**: Editing any files in the `apps/web/src/**` directory, except for test files (e.g., `*.test.ts`, `*.spec.ts`).
+- `apps/web/src/**/*.spec.ts`
+- `apps/web/src/**/*.test.ts`
+- `packages/sdd-kit/tests/**/*.spec.ts`
+- `e2e/**`
+- `npm run *`
+- `ng test --no-watch --include=*`
+- `npx prettier --write *`
+- `npx prettier --check *`
+- `node --check *`
+- `node packages/sdd-kit/src/cloudflare-error-parser.mjs *`
+- `git status *`
+- `git diff *`
+- `git log *`
+- `git show *`
+- `git ls-files *`
+- `git rev-parse *`
+- `git grep *`
+- `git blame *`
+
+### sdd-verify
+
+- `npm run *`
+- `git diff *`
+- `git status *`
+- `git log *`
+- `git show *`
+- `git ls-files *`
+- `git rev-parse *`
+- `git grep *`
+- `git blame *`
+- `ng test --no-watch --include=*`
+- `npx prettier --check *`
+- `node --check *`
+- `node packages/sdd-kit/src/cloudflare-error-parser.mjs *`
 
 ## General Restrictions
 

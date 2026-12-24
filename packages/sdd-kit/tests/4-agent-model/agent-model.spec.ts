@@ -56,13 +56,13 @@ test('AC-2: docs/rules/workflow.md pins the sdd:gate command and the exact verif
   expect(content).toContain('## Команды');
   expect(content).toContain('npm run sdd:gate');
   expect(content).toContain(
-    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build',
+    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build && npm run format:check',
   );
   expect(content).toContain('не входят');
   expect(content).toContain('e2e');
   // package.json не расходится с документированной цепочкой.
   expect(pkg.scripts.verify).toBe(
-    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build',
+    'npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build && npm run format:check',
   );
 });
 

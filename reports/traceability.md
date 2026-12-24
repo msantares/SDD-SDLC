@@ -220,12 +220,12 @@
 
 | Критерий | Тесты |
 | --- | --- |
-| 1 | — |
-| 2 | — |
-| 3 | — |
-| 4 | — |
-| 5 | — |
-| 6 | — |
+| 1 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-budget.spec.ts` |
+| 2 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-budget.spec.ts` |
+| 3 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-budget.spec.ts` |
+| 4 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-consistency.spec.ts` |
+| 5 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-consistency.spec.ts` |
+| 6 | `packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-consistency.spec.ts` |
 
 ## 26-dev-tools-tests
 

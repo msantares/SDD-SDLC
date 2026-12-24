@@ -31,7 +31,7 @@
 | [22-gatekeeper-removal](22-gatekeeper-removal/spec.md) | implemented | Один гейт: снятие дублирующего gatekeeper и чистка CI |
 | [23-spec-frontmatter-validation](23-spec-frontmatter-validation/spec.md) | implemented | Валидация frontmatter спек и контроль дрейфа генерируемых артефактов |
 | [24-tdd-red-phase-evidence](24-tdd-red-phase-evidence/spec.md) | implemented | Машинное подтверждение red-фазы и точный подсчёт тестов |
-| [25-agent-prompt-single-source](25-agent-prompt-single-source/spec.md) | draft | Один источник правил для агентов, бюджет промптов и синхронная цепочка verify |
+| [25-agent-prompt-single-source](25-agent-prompt-single-source/spec.md) | implemented | Один источник правил для агентов, бюджет промптов и синхронная цепочка verify |
 | [26-dev-tools-tests](26-dev-tools-tests/spec.md) | draft | Тесты безопасности плагина dev-tools и вынос чистых функций |
 
 ## Архив

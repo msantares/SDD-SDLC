@@ -1,0 +1,10 @@
+{
+  "spec": "25-agent-prompt-single-source",
+  "task": 7,
+  "tests": [
+    "packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-budget.spec.ts",
+    "packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-consistency.spec.ts"
+  ],
+  "exitCode": 1,
+  "at": "2026-12-24T10:05:00Z"
+}

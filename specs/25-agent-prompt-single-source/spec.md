@@ -1,7 +1,7 @@
 ---
 id: 25-agent-prompt-single-source
 title: Один источник правил для агентов, бюджет промптов и синхронная цепочка verify
-status: draft
+status: implemented
 owner: msantares
 created: 2026-12-23
 ---

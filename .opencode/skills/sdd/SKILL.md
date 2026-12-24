@@ -41,7 +41,7 @@ description: Регламент Spec-Driven Development для этого реп
 - при изменении поведения обновлены спека и e2e;
 - в описании PR есть ссылка `specs/<номер>-…`.
 
-Полный прогон — `npm run verify` (включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `test:sdd`, `build`).
+Полный прогон — `npm run verify` (включает `spec:check`, `sdd:gate`, `lint`, `test:ci`, `test:sdd`, `build`, `format:check`).
 
 ## Порядок конвейера
 

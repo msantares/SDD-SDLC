@@ -30,7 +30,7 @@
     "traceability": "node packages/sdd-kit/src/traceability.mjs",
     "test:count": "node packages/sdd-kit/src/count-tests.mjs",
     "mutation": "stryker run",
-    "verify": "npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build"
+    "verify": "npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build && npm run format:check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

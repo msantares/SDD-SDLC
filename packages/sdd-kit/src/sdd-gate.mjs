@@ -175,6 +175,14 @@ function isReferenceLine(line) {
   return line.includes('SKILL.md') || line.includes('AGENTS.md');
 }
 
+function isComparableLine(line) {
+  return line.length >= 40 && !isReferenceLine(line);
+}
+
+function comparableLines(text) {
+  return text.split(/\r?\n/).map(normalizeLine).filter(isComparableLine);
+}
+
 export async function checkLiteralDuplicates(root) {
   const agentsPath = join(root, 'AGENTS.md');
   const skillPath = join(root, '.opencode/skills/sdd/SKILL.md');
@@ -192,29 +200,49 @@ export async function checkLiteralDuplicates(root) {
     return [];
   }
 
-  const agentsLines = new Set(
-    agentsContent
-      .split(/\r?\n/)
-      .map(normalizeLine)
-      .filter((line) => line.length >= 40 && !isReferenceLine(line)),
-  );
-  const skillLines = new Set(
-    skillContent
-      .split(/\r?\n/)
-      .map(normalizeLine)
-      .filter((line) => line.length >= 40 && !isReferenceLine(line)),
-  );
-
+  // Единственный источник регламента — SKILL.md: его строки сверяются с AGENTS.md
+  // и с телом каждого промпта агента (спека 25, AC-2).
+  const skillLines = new Set(comparableLines(stripFrontmatter(skillContent).body));
   const errors = [];
-  for (const line of agentsLines) {
+
+  for (const line of new Set(comparableLines(agentsContent))) {
     if (skillLines.has(line)) {
       errors.push(err('AGENTS.md', `строка дублирует текст из SKILL.md: "${line}"`));
     }
   }
+
+  const agentsDir = join(root, '.opencode', 'agents');
+  if (!existsSync(agentsDir)) {
+    return errors;
+  }
+
+  let agentNames;
+  try {
+    agentNames = (await readdir(agentsDir)).filter((name) => name.endsWith('.md'));
+  } catch {
+    return errors;
+  }
+
+  for (const name of agentNames) {
+    let content;
+    try {
+      content = await readFile(join(agentsDir, name), 'utf8');
+    } catch {
+      continue;
+    }
+    for (const line of new Set(comparableLines(stripFrontmatter(content).body))) {
+      if (skillLines.has(line)) {
+        errors.push(
+          err(`.opencode/agents/${name}`, `строка дублирует текст из SKILL.md: "${line}"`),
+        );
+      }
+    }
+  }
+
   return errors;
 }
 
-function parsePermissions(frontmatter) {
+export function parsePermissions(frontmatter) {
   const rules = [];
   let current = null;
   for (const rawLine of frontmatter.split(/\r?\n/)) {

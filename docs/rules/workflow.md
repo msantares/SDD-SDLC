@@ -25,7 +25,9 @@
 Команда `npm run verify` выполняется по формуле:
 
 ```bash
-npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build
+npm run spec:check && npm run sdd:gate && npm run lint && npm run test:ci && npm run test:sdd && npm run build && npm run format:check
 ```
 
-В цепочку **не входят** `format:check` и `e2e`. Форматирование проверяется в отдельном процессе. E2E запускается в CI независимо от verify.
+`format:check` — последний шаг цепочки: Definition of Done требует и зелёный `verify`, и
+отсутствие замечаний форматтера. В цепочку **не входят** `e2e`: он запускается в CI
+независимо от verify и вручную, если по спеке изменилось пользовательское поведение.

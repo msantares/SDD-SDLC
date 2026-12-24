@@ -4,6 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// @ts-expect-error — .mjs модуль без декларации типов
+import { countTests } from '../../src/count-tests.mjs';
+
 const ROOT = process.cwd();
 const GATE = resolve(ROOT, 'packages', 'sdd-kit', 'src', 'sdd-gate.mjs');
 
@@ -99,7 +102,6 @@ describe('019 — Fix sdd:gate errors for 002-007', () => {
     const baseline = JSON.parse(
       readFileSync(resolve(ROOT, 'packages', 'sdd-kit', 'test-count-baseline.json'), 'utf8'),
     ) as Record<string, number>;
-    const declaration = /(^|[^\w.])(it|test)(\.(each|skip|only|concurrent|failing)\s*\()?\s*\(/g;
 
     for (const file of [
       'packages/sdd-kit/tests/4-agent-model/agent-model.spec.ts',
@@ -107,9 +109,7 @@ describe('019 — Fix sdd:gate errors for 002-007', () => {
       'packages/sdd-kit/tests/6-agent-handoff/agent-handoff.spec.ts',
       'packages/sdd-kit/tests/7-test-quality-gates/test-quality-gates.spec.ts',
     ]) {
-      const actual = [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(declaration)].length;
-
-      expect(baseline[file], file).toBe(actual);
+      expect(baseline[file], file).toBe(countTests(readFileSync(resolve(ROOT, file), 'utf8')));
     }
   });
 

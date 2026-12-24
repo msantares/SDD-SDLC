@@ -1,0 +1,11 @@
+{
+  "spec": "24-tdd-red-phase-evidence",
+  "task": 9,
+  "tests": [
+    "packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-source.spec.ts",
+    "packages/sdd-kit/tests/24-tdd-red-phase-evidence/red-phase.spec.ts",
+    "packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-assertions.spec.ts"
+  ],
+  "exitCode": 1,
+  "at": "2026-12-24T09:35:00Z"
+}

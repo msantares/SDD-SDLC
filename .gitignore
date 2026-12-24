@@ -17,6 +17,7 @@ node_modules/
 /stryker
 /reports/*
 !/reports/traceability.md
+!/reports/red-phase/
 
 # Environments and local data
 .env

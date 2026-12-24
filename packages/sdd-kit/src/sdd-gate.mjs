@@ -21,6 +21,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASELINE_NAME, collectTestFiles, countTests } from './count-tests.mjs';
+import { codeOnly } from './test-source.mjs';
 import {
   AC_ID_PATTERN,
   OPEN_QUESTIONS_PATTERN,
@@ -576,6 +577,214 @@ export async function checkAcTestLinks(root, dirNames, cache = createFileCache()
 }
 
 /**
+ * Минимальный номер спеки, для которой требуется артефакт red-фазы (спека 024,
+ * AC-3). Для более ранних спек red-фаза прошла до внедрения правила.
+ */
+const RED_PHASE_MIN_SPEC_NUMBER = 24;
+const RED_PHASE_DIR = 'reports/red-phase';
+
+function isLiteral(value) {
+  if (/^(true|false|null|undefined)$/.test(value)) {
+    return true;
+  }
+  if (/^-?\d+(?:\.\d+)?$/.test(value)) {
+    return true;
+  }
+  if (/^'(?:[^'\\]|\\.)*'$/.test(value) || /^"(?:[^"\\]|\\.)*"$/.test(value)) {
+    return true;
+  }
+  return /^`[^`]*`$/.test(value) && !value.includes('${');
+}
+
+/** Текст внутри скобок, начиная с `open` — индекс открывающей `(`. */
+function readParenGroup(text, open) {
+  let depth = 0;
+  let quote = null;
+  let i = open;
+  while (i < text.length) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') {
+        i++;
+      }
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      i += 2;
+      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) {
+        return { content: text.slice(open + 1, i), end: i };
+      }
+    }
+    i++;
+  }
+  return null;
+}
+
+/**
+ * Утверждения-пустышки `expect(<литерал>).toBe(<тот же литерал>)` (спека 024,
+ * AC-5). Ищутся по коду без строк и комментариев, значения аргументов берутся
+ * из исходного текста.
+ * @param {string} text
+ * @param {string} code результат codeOnly(text)
+ * @returns {{ line: number, snippet: string }[]}
+ */
+function findStubAssertions(text, code) {
+  const results = [];
+  for (const match of code.matchAll(/\bexpect\s*\(/g)) {
+    const open = code.indexOf('(', match.index);
+    const first = readParenGroup(text, open);
+    if (first === null) {
+      continue;
+    }
+    let j = first.end + 1;
+    while (j < text.length && /\s/.test(text[j])) {
+      j++;
+    }
+    if (!text.startsWith('.toBe', j)) {
+      continue;
+    }
+    j += '.toBe'.length;
+    while (j < text.length && /\s/.test(text[j])) {
+      j++;
+    }
+    if (text[j] !== '(') {
+      continue;
+    }
+    const second = readParenGroup(text, j);
+    if (second === null) {
+      continue;
+    }
+    const left = first.content.trim();
+    const right = second.content.trim();
+    if (left === right && isLiteral(left)) {
+      results.push({
+        line: text.slice(0, match.index).split('\n').length,
+        snippet: `expect(${left}).toBe(${right})`,
+      });
+    }
+  }
+  return results;
+}
+
+/**
+ * Тестовые файлы с объявлением `// spec:` обязаны содержать утверждения, а
+ * пустышки вида `expect(true).toBe(true)` — ошибка (спека 024, AC-4/AC-5).
+ * @param {string} root
+ * @param {{ files: string[] | null, contents: Map<string, string> }} [cache]
+ * @returns {Promise<string[]>}
+ */
+export async function checkTestAssertions(root, cache = createFileCache()) {
+  const errors = [];
+  for (const file of await cachedCollectTestFiles(root, cache)) {
+    const text = await cachedReadFile(file, cache);
+    if (extractSpecDeclarations(text).length === 0) {
+      continue;
+    }
+    const rel = relative(root, file).replaceAll('\\', '/');
+    const code = codeOnly(text);
+    if (extractTestAcIds(text).length > 0 && !/\bexpect\s*\(/.test(code)) {
+      errors.push(err(rel, 'есть AC-метки, но в коде теста нет ни одного утверждения expect('));
+    }
+    for (const stub of findStubAssertions(text, code)) {
+      errors.push(err(rel, `строка ${stub.line}: ${stub.snippet} — утверждение-пустышка`));
+    }
+  }
+  return errors;
+}
+
+/**
+ * Артефакт red-фазы `reports/red-phase/<spec-id>-task-<N>.json` обязателен для
+ * каждой отмеченной задачи спеки с номером ≥ 24 (спека 024, AC-1/AC-2/AC-3).
+ * @param {string} root
+ * @param {string[]} dirNames
+ * @returns {Promise<string[]>}
+ */
+export async function checkRedPhaseEvidence(root, dirNames) {
+  const errors = [];
+  for (const dirName of dirNames) {
+    const number = Number(extractSpecIdFromDirName(dirName));
+    if (!Number.isInteger(number) || number < RED_PHASE_MIN_SPEC_NUMBER) {
+      continue;
+    }
+    const tasksPath = join(root, 'specs', dirName, 'tasks.md');
+    if (!existsSync(tasksPath)) {
+      continue;
+    }
+    const tasks = parseTasks(await readFile(tasksPath, 'utf8'));
+    for (const task of tasks) {
+      if (!task.checked) {
+        continue;
+      }
+      const rel = `${RED_PHASE_DIR}/${dirName}-task-${task.number}.json`;
+      const file = join(root, rel);
+      if (!existsSync(file)) {
+        errors.push(err(rel, `нет артефакта red-фазы для задачи ${task.number}`));
+        continue;
+      }
+      let data;
+      try {
+        data = JSON.parse(await readFile(file, 'utf8'));
+      } catch {
+        errors.push(err(rel, 'не удалось разобрать JSON'));
+        continue;
+      }
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        errors.push(err(rel, 'ожидался JSON-объект'));
+        continue;
+      }
+      if (data.spec !== dirName) {
+        errors.push(err(rel, `spec "${data.spec}" не совпадает с "${dirName}"`));
+      }
+      if (data.task !== Number(task.number)) {
+        errors.push(err(rel, `task ${data.task} не совпадает с задачей ${task.number}`));
+      }
+      if (typeof data.exitCode !== 'number' || data.exitCode === 0) {
+        errors.push(err(rel, `exitCode должен быть ненулевым, получено ${data.exitCode}`));
+      }
+      if (!Array.isArray(data.tests) || data.tests.length === 0) {
+        errors.push(err(rel, 'tests должен быть непустым массивом'));
+      } else {
+        for (const test of data.tests) {
+          if (typeof test !== 'string' || !existsSync(join(root, test))) {
+            errors.push(err(rel, `путь из tests не существует: ${test}`));
+          }
+        }
+      }
+      if (typeof data.at !== 'string' || Number.isNaN(Date.parse(data.at))) {
+        errors.push(err(rel, `at должен быть датой ISO-8601, получено ${data.at}`));
+      }
+    }
+  }
+  return errors;
+}
+
+/**
  * The test-count baseline is the floor for the number of tests per file.
  * Skipped while packages/sdd-kit/test-count-baseline.json does not exist.
  */
@@ -668,7 +877,9 @@ export async function collectErrors(root) {
     errors.push(...(await validateSpec(root, dirName)));
   }
   errors.push(...(await checkAcTestLinks(root, dirNames, cache)));
+  errors.push(...(await checkTestAssertions(root, cache)));
   errors.push(...(await checkTestCountBaseline(root, cache)));
+  errors.push(...(await checkRedPhaseEvidence(root, dirNames)));
   return errors;
 }
 

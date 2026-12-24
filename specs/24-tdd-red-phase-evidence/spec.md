@@ -1,7 +1,7 @@
 ---
 id: 24-tdd-red-phase-evidence
 title: Машинное подтверждение red-фазы и точный подсчёт тестов
-status: draft
+status: implemented
 owner: msantares
 created: 2026-12-23
 ---

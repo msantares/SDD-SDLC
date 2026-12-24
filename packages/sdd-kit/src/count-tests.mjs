@@ -13,6 +13,8 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codeOnly } from './test-source.mjs';
+import { parseRoot } from './spec-parse.mjs';
 
 export const BASELINE_NAME = 'test-count-baseline.json';
 const IGNORED_DIRS = new Set([
@@ -32,22 +34,14 @@ const TEST_FILE_PATTERN = /\.(spec|test)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST_DECLARATION_PATTERN =
   /(^|[^\w.])(it|test)(\.(each|skip|only|concurrent|failing)\s*\()?\s*\(/g;
 
-function parseRoot(argv) {
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--root') {
-      const value = argv[i + 1];
-      if (value === undefined) {
-        console.error('✖  --root требует путь к корню');
-        process.exit(1);
-      }
-      return resolve(value);
-    }
-  }
-  return resolve(import.meta.dirname, '..', '..', '..');
-}
-
+/**
+ * Число тестов в файле: только код, без вхождений в комментариях и строковых
+ * литералах (спека 024, AC-6).
+ * @param {string} text
+ * @returns {number}
+ */
 export function countTests(text) {
-  return [...text.matchAll(TEST_DECLARATION_PATTERN)].length;
+  return [...codeOnly(text).matchAll(TEST_DECLARATION_PATTERN)].length;
 }
 
 export async function collectTestFiles(root) {

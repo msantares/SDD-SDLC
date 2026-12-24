@@ -208,13 +208,13 @@
 
 | Критерий | Тесты |
 | --- | --- |
-| 1 | — |
-| 2 | — |
-| 3 | — |
-| 4 | — |
-| 5 | — |
-| 6 | — |
-| 7 | — |
+| 1 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/red-phase.spec.ts`, `packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-assertions.spec.ts` |
+| 2 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/red-phase.spec.ts` |
+| 3 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/red-phase.spec.ts` |
+| 4 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-assertions.spec.ts` |
+| 5 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-assertions.spec.ts` |
+| 6 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-source.spec.ts` |
+| 7 | `packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-source.spec.ts` |
 
 ## 25-agent-prompt-single-source
 

@@ -46,7 +46,7 @@ function specFixture(acCount: number, testAc: number[]): Record<string, string> 
     (_, i) => `- **AC-${i + 1}.** Criterion ${i + 1}`,
   ).join('\n');
   const testTitles = testAc
-    .map((n) => `  it('AC-${n}: works', () => {\n    expect(true).toBe(true);\n  });`)
+    .map((n) => `  it('AC-${n}: works', () => {\n    expect(actual).toBe(1);\n  });`)
     .join('\n');
   return {
     'specs/7-test-quality-gates/spec.md': `---\nid: 007\nstatus: approved\n---\n\n## Критерии приёмки\n\n${acs}\n`,
@@ -120,7 +120,7 @@ describe('007 — Зелёный verify и машинные гарантии к�
       '',
       "describe('007', () => {",
       "  it('AC-1: works', () => {",
-      '    expect(true).toBe(true);',
+      '    expect(actual).toBe(1);',
       '  });',
       '});',
       '',

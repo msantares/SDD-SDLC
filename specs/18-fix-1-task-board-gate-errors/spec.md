@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-20
 ---
 
-# 018 — Fix sdd:gate errors for 1-task-board
+# 18 — Fix sdd:gate errors for 1-task-board
 
 ## Контекст
 

@@ -1,7 +1,6 @@
 ---
-id: 005
+id: 5-sdlc-workflow
 title: CI/CD workflow
-status: implemented
 owner: msantares
 created: 2026-12-13
 ---

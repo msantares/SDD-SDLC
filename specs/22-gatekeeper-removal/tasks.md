@@ -1,6 +1,5 @@
 ---
 id: 22-gatekeeper-removal
-status: implemented
 ---
 
 # Задачи 22

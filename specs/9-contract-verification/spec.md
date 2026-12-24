@@ -6,7 +6,7 @@ owner: SDD-Specialist
 created: 2026-12-13
 ---
 
-# 009 — Contract Verification
+# 9 — Contract Verification
 
 ## Контекст
 

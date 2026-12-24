@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-13
 ---
 
-# 005 — CI/CD workflow
+# 5 — CI/CD workflow
 
 ## Контекст
 

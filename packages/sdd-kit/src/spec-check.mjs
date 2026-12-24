@@ -12,10 +12,17 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REFERENCE_PATTERN, STATUS_PATTERN, isValidSpecDirName, parseRoot } from './spec-parse.mjs';
+import {
+  REFERENCE_PATTERN,
+  extractSpecIdFromDirName,
+  isValidSpecDirName,
+  parseFrontMatter,
+  parseRoot,
+} from './spec-parse.mjs';
 
 const REQUIRED_FILES = ['spec.md', 'plan.md', 'tasks.md'];
 const REQUIRED_SECTIONS = ['## Зачем', '## Критерии приёмки', '## Вне области'];
+const REQUIRED_FIELDS = ['id', 'title', 'status', 'owner', 'created'];
 const VALID_STATUSES = new Set(['draft', 'review', 'approved', 'implemented', 'archived']);
 const TASK_LINE_PATTERN = /^\s*-\s\[[ xX]\]\s+\S/m;
 const CHECKED_TASK_PATTERN = /^\s*-\s\[[xX]\]/m;
@@ -35,9 +42,27 @@ async function readText(path) {
   return readFile(path, 'utf8');
 }
 
+function checkHeading(scope, spec, dirName) {
+  const heading = /^#\s+(.+)$/m.exec(spec)?.[1]?.trim();
+  const number = extractSpecIdFromDirName(dirName);
+  if (heading === undefined) {
+    fail(scope, 'нет заголовка "# <номер> — Название"');
+    return;
+  }
+  const match = /^(\d+)(?:\s|—|$)/.exec(heading);
+  if (match === null) {
+    fail(scope, `заголовок "${heading}" не начинается с номера спеки`);
+    return;
+  }
+  if (match[1] !== number) {
+    fail(scope, `заголовок "${heading}" не совпадает с номером каталога "${number}"`);
+  }
+}
+
 export async function validateSpec(specsDir, dirName) {
   const dir = join(specsDir, dirName);
   const scope = `specs/${dirName}`;
+  const specScope = `${scope}/spec.md`;
 
   for (const file of REQUIRED_FILES) {
     if (!existsSync(join(dir, file))) {
@@ -51,19 +76,31 @@ export async function validateSpec(specsDir, dirName) {
   }
 
   const spec = await readText(specPath);
-  const status = STATUS_PATTERN.exec(spec)?.[1];
+  const frontMatter = parseFrontMatter(spec);
+  const status = frontMatter?.status;
 
-  if (!status) {
-    fail(scope, 'в spec.md нет поля "status: draft|review|approved|implemented|archived"');
-  } else if (!VALID_STATUSES.has(status)) {
-    fail(scope, `недопустимый status "${status}"`);
-  } else if (status === 'draft' || status === 'review') {
-    warn(scope, `спека со статусом "${status}" — код по ней ещё не должен быть в main`);
+  if (frontMatter === null) {
+    fail(specScope, 'нет frontmatter: файл должен начинаться со строки "---"');
+  } else {
+    for (const field of REQUIRED_FIELDS) {
+      if (!frontMatter[field]) {
+        fail(specScope, `нет обязательного поля "${field}" во frontmatter`);
+      }
+    }
+    if (status && !VALID_STATUSES.has(status)) {
+      fail(specScope, `недопустимый status "${status}"`);
+    } else if (status === 'draft' || status === 'review') {
+      warn(specScope, `спека со статусом "${status}" — код по ней ещё не должен быть в main`);
+    }
+    if (frontMatter.id !== undefined && frontMatter.id !== dirName) {
+      fail(specScope, `id "${frontMatter.id}" не совпадает с именем каталога "${dirName}"`);
+    }
+    checkHeading(specScope, spec, dirName);
   }
 
   for (const section of REQUIRED_SECTIONS) {
     if (!spec.includes(section)) {
-      fail(scope, `в spec.md нет раздела "${section}"`);
+      fail(specScope, `в spec.md нет раздела "${section}"`);
     }
   }
 
@@ -79,6 +116,20 @@ export async function validateSpec(specsDir, dirName) {
 
   if (status === 'implemented' && !CHECKED_TASK_PATTERN.test(tasks)) {
     fail(scope, 'status "implemented", но в tasks.md нет отмеченных выполненных задач');
+  }
+
+  for (const file of ['plan.md', 'tasks.md']) {
+    const filePath = join(dir, file);
+    if (!existsSync(filePath)) {
+      continue;
+    }
+    const fileFrontMatter = parseFrontMatter(await readText(filePath));
+    if (fileFrontMatter?.id !== undefined && fileFrontMatter.id !== dirName) {
+      fail(
+        scope,
+        `${file}: id "${fileFrontMatter.id}" не совпадает с именем каталога "${dirName}"`,
+      );
+    }
   }
 }
 

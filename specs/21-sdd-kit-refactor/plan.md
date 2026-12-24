@@ -1,6 +1,5 @@
 ---
 id: 21-sdd-kit-refactor
-status: implemented
 ---
 
 # План реализации 21

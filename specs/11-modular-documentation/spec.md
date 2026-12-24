@@ -1,7 +1,4 @@
-// spec: 11-modular-documentation
-// spec: 11-modular-documentation
 ---
-
 id: 11-modular-documentation
 title: Refactoring Project Documentation to Modular Structure
 status: implemented
@@ -9,7 +6,7 @@ owner: sdd-spec
 created: 2026-12-18
 ---
 
-# 011 — Refactoring Project Documentation to Modular Structure
+# 11 — Refactoring Project Documentation to Modular Structure
 
 ## Контекст
 

@@ -1,6 +1,5 @@
 ---
 id: 24-tdd-red-phase-evidence
-status: draft
 ---
 
 # Задачи 24

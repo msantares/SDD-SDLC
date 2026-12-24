@@ -21,6 +21,29 @@ export const REFERENCE_PATTERN = /(?:specs\/|SPEC-)([1-9]\d*)/g;
 /** Значение `status:` во frontmatter. */
 export const STATUS_PATTERN = /^status:\s*([a-z-]+)\s*$/m;
 
+/**
+ * Разбор frontmatter: блок между `---` в первой строке и закрывающей `---`.
+ * Возвращает поля как строки или `null`, если frontmatter отсутствует или не
+ * закрыт. В отличие от `STATUS_PATTERN`, ищет поля только в начале файла
+ * (спека 23, AC-1/AC-2).
+ * @param {string} text
+ * @returns {Record<string, string> | null}
+ */
+export function parseFrontMatter(text) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  if (match === null) {
+    return null;
+  }
+  const values = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const kv = /^([A-Za-z-]+):\s*(.*)$/.exec(line);
+    if (kv !== null) {
+      values[kv[1]] = kv[2].trim();
+    }
+  }
+  return values;
+}
+
 /** Строка задачи `- [ ] 1.` / `- [x] 1.`. */
 export const TASK_LINE_PATTERN = /^\s*-\s\[([ xX])\]\s+(\d+)\./;
 

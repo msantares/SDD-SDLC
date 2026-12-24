@@ -21,6 +21,8 @@
   "packages/sdd-kit/tests/21-sdd-kit-refactor/sdd-kit-refactor.spec.ts": 26,
   "packages/sdd-kit/tests/22-gatekeeper-removal/ac-test-links-status.spec.ts": 5,
   "packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts": 8,
+  "packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts": 8,
+  "packages/sdd-kit/tests/23-spec-frontmatter-validation/specs-and-templates.spec.ts": 4,
   "packages/sdd-kit/tests/3-single-source-regulation/docs.spec.ts": 6,
   "packages/sdd-kit/tests/4-agent-model/agent-model.spec.ts": 10,
   "packages/sdd-kit/tests/4-agent-model/codeowners.spec.ts": 1,

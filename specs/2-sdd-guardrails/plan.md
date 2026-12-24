@@ -1,6 +1,5 @@
 ---
-id: 002
-status: approved
+id: 2-sdd-guardrails
 ---
 
 # План реализации 002

@@ -1,6 +1,5 @@
 ---
 id: 13-continuous-verification-cloudflare
-status: draft
 ---
 
 # Задачи 013 — Continuous Verification with Cloudflare Pages

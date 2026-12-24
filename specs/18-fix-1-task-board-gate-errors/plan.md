@@ -1,3 +1,7 @@
+---
+id: 18-fix-1-task-board-gate-errors
+---
+
 # Plan: Fix sdd:gate errors for 1-task-board
 
 ## Архитектурное решение

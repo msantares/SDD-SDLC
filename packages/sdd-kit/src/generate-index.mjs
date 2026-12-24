@@ -10,22 +10,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isValidSpecDirName, parseRoot, specDirNumber } from './spec-parse.mjs';
-
-function frontMatter(text) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-  if (match === null) {
-    return {};
-  }
-  const values = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const kv = /^([A-Za-z-]+):\s*(.*)$/.exec(line);
-    if (kv !== null) {
-      values[kv[1]] = kv[2].trim();
-    }
-  }
-  return values;
-}
+import { isValidSpecDirName, parseFrontMatter, parseRoot, specDirNumber } from './spec-parse.mjs';
 
 function table(specs) {
   const rows = ['| Спека | Статус | Название |', '| --- | --- | --- |'];
@@ -55,7 +40,7 @@ export async function main(root) {
     }
     const specPath = join(specsDir, entry.name, 'spec.md');
     const text = existsSync(specPath) ? await readFile(specPath, 'utf8') : '';
-    const fm = frontMatter(text);
+    const fm = parseFrontMatter(text) ?? {};
     specs.push({
       dirName: entry.name,
       title: fm.title ?? '',

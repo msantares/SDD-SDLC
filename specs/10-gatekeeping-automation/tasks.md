@@ -1,6 +1,5 @@
 ---
-id: 010
-status: approved
+id: 10-gatekeeping-automation
 ---
 
 # Задачи 010 — Gatekeeping Automation

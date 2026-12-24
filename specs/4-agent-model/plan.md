@@ -1,6 +1,5 @@
 ---
-id: 004
-status: draft
+id: 4-agent-model
 ---
 
 # План реализации 004

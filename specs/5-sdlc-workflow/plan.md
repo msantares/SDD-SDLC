@@ -1,6 +1,5 @@
 ---
-id: 005
-status: approved
+id: 5-sdlc-workflow
 ---
 
 # План реализации 005 (CI/CD workflow)

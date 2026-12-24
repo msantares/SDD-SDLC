@@ -1,6 +1,5 @@
 ---
 id: 15-tdd-lifecycle-guard
-status: draft
 ---
 
 # План реализации 001 — TDD Lifecycle Guard

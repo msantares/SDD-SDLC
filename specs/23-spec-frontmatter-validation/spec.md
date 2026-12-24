@@ -1,7 +1,7 @@
 ---
 id: 23-spec-frontmatter-validation
 title: Валидация frontmatter спек и контроль дрейфа генерируемых артефактов
-status: draft
+status: implemented
 owner: msantares
 created: 2026-12-23
 ---

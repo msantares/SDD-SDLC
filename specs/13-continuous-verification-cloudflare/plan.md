@@ -1,3 +1,7 @@
+---
+id: 13-continuous-verification-cloudflare
+---
+
 # План реализации: Continuous Verification with Cloudflare Pages
 
 ## Архитектурное решение

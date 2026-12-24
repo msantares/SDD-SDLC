@@ -53,6 +53,12 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      - name: Check generated artifacts drift
+        run: |
+          npm run specs:index
+          npm run traceability
+          git diff --exit-code -- specs/README.md reports/traceability.md
+
   unit:
     name: Unit tests
     runs-on: ubuntu-latest

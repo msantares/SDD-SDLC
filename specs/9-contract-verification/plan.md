@@ -1,6 +1,5 @@
 ---
-id: 009
-status: draft
+id: 9-contract-verification
 ---
 
 # План реализации 009

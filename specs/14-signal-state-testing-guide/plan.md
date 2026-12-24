@@ -1,3 +1,7 @@
+---
+id: 14-signal-state-testing-guide
+---
+
 # Plan: Signal-based State Testing Guide
 
 ## Архитектурное решение

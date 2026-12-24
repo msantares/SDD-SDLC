@@ -1,6 +1,5 @@
 ---
-id: 003
-status: draft
+id: 3-single-source-regulation
 ---
 
 # План реализации 003

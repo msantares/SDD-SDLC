@@ -6,7 +6,7 @@ owner: sdd-spec
 created: 2026-12-19
 ---
 
-# 017 — Fix SDD Gate References
+# 17 — Fix SDD Gate References
 
 ## Контекст
 

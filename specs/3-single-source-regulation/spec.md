@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-12
 ---
 
-# 003 — Один источник регламента: SKILL.md (AGENTS.md ссылается на skill)
+# 3 — Один источник регламента: SKILL.md (AGENTS.md ссылается на skill)
 
 ## Контекст
 

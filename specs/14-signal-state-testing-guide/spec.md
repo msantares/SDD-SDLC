@@ -1,6 +1,4 @@
-// spec: 014
 ---
-
 id: 14-signal-state-testing-guide
 title: Signal-based State Testing Guide
 status: implemented
@@ -8,7 +6,7 @@ owner: sdd-spec
 created: 2026-12-13
 ---
 
-# Signal-based State Testing Guide
+# 14 — Signal-based State Testing Guide
 
 ## Контекст
 

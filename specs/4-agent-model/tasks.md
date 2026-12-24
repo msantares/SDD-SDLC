@@ -1,6 +1,5 @@
 ---
-id: 004
-status: implemented
+id: 4-agent-model
 ---
 
 # Задачи 004

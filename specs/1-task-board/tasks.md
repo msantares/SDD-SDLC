@@ -1,6 +1,5 @@
 ---
 id: 1-task-board
-status: implemented
 ---
 
 # Задачи 001

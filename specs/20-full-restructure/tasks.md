@@ -1,6 +1,5 @@
 ---
 id: 20-full-restructure
-status: implemented
 ---
 
 # Задачи 020

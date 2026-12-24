@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// @ts-expect-error — .mjs модуль без декларации типов
-import { extractSpecIdFromDirName, isValidSpecDirName } from '../../src/spec-parse.mjs';
+import {
+  extractSpecIdFromDirName,
+  isValidSpecDirName,
+  parseFrontMatter,
+  // @ts-expect-error — .mjs модуль без декларации типов
+} from '../../src/spec-parse.mjs';
 
 const SPECS_DIR = resolve(process.cwd(), 'specs');
 
@@ -57,7 +61,7 @@ describe('016 — Нормализация числовых префиксов �
     expect(offenders).toEqual([]);
   });
 
-  it('AC-4: spec.md id matches the folder prefix', () => {
+  it('AC-4: spec.md id matches the folder name exactly', () => {
     const mismatches: string[] = [];
 
     for (const dir of specDirs()) {
@@ -66,10 +70,9 @@ describe('016 — Нормализация числовых префиксов �
         continue;
       }
       const content = readFileSync(path, 'utf8');
-      const id = /^\s*id:\s*(\S+)\s*$/m.exec(content)?.[1];
-      const prefix = dir.split('-')[0];
-      if (id !== undefined && id !== prefix && !id.startsWith(prefix)) {
-        mismatches.push(`${dir}: id=${id}`);
+      const id = parseFrontMatter(content)?.id;
+      if (id !== dir) {
+        mismatches.push(`${dir}: id=${id ?? '(нет)'}`);
       }
     }
 

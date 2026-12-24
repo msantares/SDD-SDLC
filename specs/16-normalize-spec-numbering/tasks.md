@@ -1,6 +1,5 @@
 ---
-id: 016
-status: draft
+id: 16-normalize-spec-numbering
 ---
 
 # Задачи 016

@@ -1,4 +1,4 @@
-// spec: 015
+---
 id: 15-tdd-lifecycle-guard
 title: TDD Lifecycle Guard
 status: implemented
@@ -6,7 +6,7 @@ owner: sdd-specialist
 created: 2026-12-13
 ---
 
-# 001 — TDD Lifecycle Guard
+# 15 — TDD Lifecycle Guard
 
 ## Контекст
 

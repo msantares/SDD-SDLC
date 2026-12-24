@@ -1,6 +1,5 @@
 ---
-id: 002
-status: implemented
+id: 2-sdd-guardrails
 ---
 
 # Задачи 002

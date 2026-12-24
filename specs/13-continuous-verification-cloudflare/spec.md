@@ -1,4 +1,4 @@
-// spec: 013
+---
 id: 13-continuous-verification-cloudflare
 title: Continuous Verification with Cloudflare Pages
 status: implemented
@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-13
 ---
 
-# 001 — Continuous Verification with Cloudflare Pages
+# 13 — Continuous Verification with Cloudflare Pages
 
 ## Контекст
 

@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-11
 ---
 
-# 002 — Guardrails для SDD-конвейера
+# 2 — Guardrails для SDD-конвейера
 
 ## Контекст
 

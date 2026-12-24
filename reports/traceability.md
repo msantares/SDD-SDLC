@@ -195,14 +195,14 @@
 
 | Критерий | Тесты |
 | --- | --- |
-| 1 | — |
-| 2 | — |
-| 3 | — |
-| 4 | — |
-| 5 | — |
-| 6 | — |
-| 7 | — |
-| 8 | — |
+| 1 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts` |
+| 2 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts` |
+| 3 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts` |
+| 4 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts` |
+| 5 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/specs-and-templates.spec.ts` |
+| 6 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/specs-and-templates.spec.ts` |
+| 7 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/specs-and-templates.spec.ts` |
+| 8 | `packages/sdd-kit/tests/23-spec-frontmatter-validation/frontmatter.spec.ts` |
 
 ## 24-tdd-red-phase-evidence
 

@@ -1,6 +1,5 @@
 ---
 id: 26-dev-tools-tests
-status: draft
 ---
 
 # Задачи 26

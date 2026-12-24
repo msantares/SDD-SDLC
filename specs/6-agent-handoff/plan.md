@@ -1,6 +1,5 @@
 ---
-id: 006
-status: implemented
+id: 6-agent-handoff
 ---
 
 # План реализации 006

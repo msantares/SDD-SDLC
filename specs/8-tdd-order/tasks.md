@@ -1,6 +1,5 @@
 ---
-id: 008
-status: implemented
+id: 8-tdd-order
 ---
 
 # Задачи 008

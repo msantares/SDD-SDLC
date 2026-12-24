@@ -1,6 +1,5 @@
 ---
-id: 007
-status: implemented
+id: 7-test-quality-gates
 ---
 
 # Задачи 007

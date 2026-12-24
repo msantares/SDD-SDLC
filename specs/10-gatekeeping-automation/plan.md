@@ -1,6 +1,5 @@
 ---
-id: 010
-status: approved
+id: 10-gatekeeping-automation
 ---
 
 # План реализации 010 — Gatekeeping Automation

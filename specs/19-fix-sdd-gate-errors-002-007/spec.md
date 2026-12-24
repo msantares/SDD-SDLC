@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-20
 ---
 
-# 019 — Fix sdd:gate errors for 002-007
+# 19 — Fix sdd:gate errors for 002-007
 
 ## Контекст
 

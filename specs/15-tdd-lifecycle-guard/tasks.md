@@ -1,6 +1,5 @@
 ---
 id: 15-tdd-lifecycle-guard
-status: implemented
 ---
 
 # Задачи 001 — TDD Lifecycle Guard

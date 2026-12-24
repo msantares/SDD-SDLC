@@ -1,6 +1,5 @@
 ---
-id: 003
-status: implemented
+id: 3-single-source-regulation
 ---
 
 # Задачи 003

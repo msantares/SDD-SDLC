@@ -1,6 +1,5 @@
 ---
-id: 017
-status: draft
+id: 17-fix-sdd-gate-references
 ---
 
 # Задачи 017

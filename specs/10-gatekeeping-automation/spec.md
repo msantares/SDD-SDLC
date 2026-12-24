@@ -6,7 +6,7 @@ owner: msantares
 created: 2026-12-13
 ---
 
-# 010 — Gatekeeping Automation
+# 10 — Gatekeeping Automation
 
 ## Контекст
 

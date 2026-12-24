@@ -1,6 +1,5 @@
 ---
 id: 25-agent-prompt-single-source
-status: draft
 ---
 
 # Задачи 25

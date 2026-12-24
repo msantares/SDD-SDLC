@@ -1,7 +1,6 @@
 ---
 // spec: 009
-id: 009
-status: implemented
+id: 9-contract-verification
 ---
 
 # Задачи 009

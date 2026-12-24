@@ -1,7 +1,7 @@
 ---
 id: 10-gatekeeping-automation
 title: Gatekeeping Automation
-status: implemented
+status: archived
 owner: msantares
 created: 2026-12-13
 ---
@@ -23,6 +23,15 @@ created: 2026-12-13
 - **AC-3.** Дано создание Pull Request, когда CI запускается, тогда он проверяет файл `tasks.md` на наличие незакрытых задач `- [ ]`.
 - **AC-4.** Дано создание Pull Request, когда CI запускается, тогда он проверяет, что последняя команда `npm run verify` прошла успешно (через проверку логов или специфического маркера).
 - **AC-5.** Дано создание Pull Request, когда CI запускается, тогда он проверяет, что в `tasks.md` для каждой задачи указан `Test_Reference` (согласно спецификации contract-verification).
+
+## Судьба AC
+
+Спека 22 сняла bash-контур гейтинга (`packages/sdd-kit/gatekeeper/` и `.github/workflows/gatekeeper.yml`). Критерии приёмки этой спеки больше не проверяются её скриптами:
+
+- AC-1, AC-2, AC-3 — замещены: наличие и статус `spec.md` проверяет `npm run spec:check`, согласованность задач и статуса — `npm run sdd:gate`, а `npm run verify` запускается в `.github/workflows/ci.yml`.
+- AC-4, AC-5 — сняты решением спеки 22: маркер `.verify_success` не создаётся, поле `Test_Reference` не описано в регламенте, а связь AC↔тест проверяет `npm run sdd:gate` по объявлению `// spec:` и AC-меткам.
+
+Тексты AC выше не изменяются: спеки 001–021 — записи о прошлых решениях.
 
 ## Вне области
 

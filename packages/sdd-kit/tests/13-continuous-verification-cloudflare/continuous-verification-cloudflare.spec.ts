@@ -16,16 +16,17 @@ const { parseLogs } = nodeRequire(
   parseLogs: (log: string) => { type: string; content: string };
 };
 
-const PREVIEW_WORKFLOW = resolve(process.cwd(), '.github', 'workflows', 'cloudflare-pages.yml');
+const CI_WORKFLOW = resolve(process.cwd(), '.github', 'workflows', 'ci.yml');
 const PARSER = resolve(process.cwd(), 'packages', 'sdd-kit', 'src', 'cloudflare-error-parser.mjs');
 
 describe('cloudflare-error-parser (AC-1..AC-4)', () => {
-  it('AC-1: preview deploy runs on pull_request to main', () => {
-    const workflow = readFileSync(PREVIEW_WORKFLOW, 'utf8');
+  it('AC-1: preview deploy runs on pull_request to main and verify runs in ci.yml', () => {
+    const workflow = readFileSync(CI_WORKFLOW, 'utf8');
 
     expect(workflow).toContain('pull_request');
     expect(workflow).toContain('deploy-preview');
     expect(workflow).toContain('wrangler pages deploy');
+    expect(workflow).toContain('npm run verify');
   });
 
   it('AC-3: extracts screenshot path when present', () => {

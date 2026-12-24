@@ -18,11 +18,11 @@
 
 | Критерий | Тесты |
 | --- | --- |
-| 1 | `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-scripts.spec.ts`, `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-validation.spec.ts` |
-| 2 | `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-validation.spec.ts` |
-| 3 | `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-scripts.spec.ts`, `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-validation.spec.ts` |
-| 4 | `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-scripts.spec.ts`, `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-validation.spec.ts` |
-| 5 | `packages/sdd-kit/tests/10-gatekeeping-automation/gatekeeper-scripts.spec.ts` |
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |
 
 ## 11-modular-documentation
 
@@ -176,6 +176,67 @@
 | 19 | `packages/sdd-kit/tests/21-sdd-kit-refactor/sdd-kit-refactor.spec.ts` |
 | 20 | `packages/sdd-kit/tests/21-sdd-kit-refactor/sdd-kit-refactor.spec.ts` |
 | 21 | `packages/sdd-kit/tests/21-sdd-kit-refactor/sdd-kit-refactor.spec.ts` |
+
+## 22-gatekeeper-removal
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 2 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 3 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 4 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 5 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 6 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 7 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 8 | `packages/sdd-kit/tests/22-gatekeeper-removal/gatekeeper-removal.spec.ts` |
+| 9 | `packages/sdd-kit/tests/22-gatekeeper-removal/ac-test-links-status.spec.ts` |
+
+## 23-spec-frontmatter-validation
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |
+| 6 | — |
+| 7 | — |
+| 8 | — |
+
+## 24-tdd-red-phase-evidence
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |
+| 6 | — |
+| 7 | — |
+
+## 25-agent-prompt-single-source
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |
+| 6 | — |
+
+## 26-dev-tools-tests
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |
+| 6 | — |
 
 ## 3-single-source-regulation
 

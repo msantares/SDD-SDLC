@@ -2,7 +2,7 @@
 
 > Файл генерируется `npm run specs:index`. Не редактируй вручную.
 
-Активных: 21, архивных: 0.
+Активных: 25, архивных: 1.
 
 ## Активные
 
@@ -17,7 +17,6 @@
 | [7-test-quality-gates](7-test-quality-gates/spec.md) | implemented | Зелёный verify и машинные гарантии качества тестов |
 | [8-tdd-order](8-tdd-order/spec.md) | implemented | Тест раньше реализации в порядке конвейера |
 | [9-contract-verification](9-contract-verification/spec.md) | implemented | Contract Verification (Traceability Matrix) |
-| [10-gatekeeping-automation](10-gatekeeping-automation/spec.md) | implemented | Gatekeeping Automation |
 | [11-modular-documentation](11-modular-documentation/spec.md) | unknown |  |
 | [12-fix-sdd-gate-errors](12-fix-sdd-gate-errors/spec.md) | approved | Исправление глобальных ошибок sdd:gate |
 | [13-continuous-verification-cloudflare](13-continuous-verification-cloudflare/spec.md) | unknown |  |
@@ -29,4 +28,15 @@
 | [19-fix-sdd-gate-errors-002-007](19-fix-sdd-gate-errors-002-007/spec.md) | approved | Fix sdd:gate errors for 002-007 |
 | [20-full-restructure](20-full-restructure/spec.md) | implemented | Два контура и spec-kit структура репозитория |
 | [21-sdd-kit-refactor](21-sdd-kit-refactor/spec.md) | implemented | Рефакторинг SDD-тулинга и масштабирование на 1000+ спек |
+| [22-gatekeeper-removal](22-gatekeeper-removal/spec.md) | implemented | Один гейт: снятие дублирующего gatekeeper и чистка CI |
+| [23-spec-frontmatter-validation](23-spec-frontmatter-validation/spec.md) | draft | Валидация frontmatter спек и контроль дрейфа генерируемых артефактов |
+| [24-tdd-red-phase-evidence](24-tdd-red-phase-evidence/spec.md) | draft | Машинное подтверждение red-фазы и точный подсчёт тестов |
+| [25-agent-prompt-single-source](25-agent-prompt-single-source/spec.md) | draft | Один источник правил для агентов, бюджет промптов и синхронная цепочка verify |
+| [26-dev-tools-tests](26-dev-tools-tests/spec.md) | draft | Тесты безопасности плагина dev-tools и вынос чистых функций |
+
+## Архив
+
+| Спека | Статус | Название |
+| --- | --- | --- |
+| [10-gatekeeping-automation](10-gatekeeping-automation/spec.md) | archived | Gatekeeping Automation |
 

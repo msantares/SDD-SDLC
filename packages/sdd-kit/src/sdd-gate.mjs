@@ -487,6 +487,9 @@ async function cachedReadFile(file, cache) {
  * AC ↔ test: every AC of a spec must be mentioned in a test title of a file
  * that declares this spec, and every AC label in a test must exist in its spec.
  * Skipped for fixture roots that contain no test files at all.
+ * The coverage requirement applies only to active specs (review, approved,
+ * implemented): draft has no red-phase tests yet, archived is out of the
+ * pipeline.
  */
 export async function checkAcTestLinks(root, dirNames, cache = createFileCache()) {
   const errors = [];
@@ -496,10 +499,12 @@ export async function checkAcTestLinks(root, dirNames, cache = createFileCache()
     if (!existsSync(specPath)) {
       continue;
     }
+    const specText = await readFile(specPath, 'utf8');
     specs.push({
       dirName,
       id: extractSpecIdFromDirName(dirName),
-      acIds: extractAcIds(await readFile(specPath, 'utf8')),
+      status: STATUS_PATTERN.exec(specText)?.[1],
+      acIds: extractAcIds(specText),
     });
   }
 
@@ -554,6 +559,12 @@ export async function checkAcTestLinks(root, dirNames, cache = createFileCache()
   }
 
   for (const spec of specs) {
+    // draft-спека ещё не одобрена (тесты red-фазы пишутся после approved),
+    // archived выведена из конвейера — требование «каждый AC покрыт тестом»
+    // применяется только к review, approved и implemented.
+    if (spec.status === 'draft' || spec.status === 'archived') {
+      continue;
+    }
     const seen = covered.get(spec.dirName) ?? new Set();
     for (const id of spec.acIds) {
       if (!seen.has(id)) {

@@ -49,7 +49,7 @@ function specFixture(acCount: number, testAc: number[]): Record<string, string> 
     .map((n) => `  it('AC-${n}: works', () => {\n    expect(true).toBe(true);\n  });`)
     .join('\n');
   return {
-    'specs/7-test-quality-gates/spec.md': `---\nid: 007\nstatus: draft\n---\n\n## Критерии приёмки\n\n${acs}\n`,
+    'specs/7-test-quality-gates/spec.md': `---\nid: 007\nstatus: approved\n---\n\n## Критерии приёмки\n\n${acs}\n`,
     'specs/7-test-quality-gates/tasks.md': `# Задачи\n\n${Array.from(
       { length: acCount },
       (_, i) => `- [ ] ${i + 1}. Задача (AC-${i + 1})`,

@@ -47,6 +47,9 @@ jobs:
       - name: SDD meta-tests
         run: npm run test:sdd
 
+      - name: Verify
+        run: npm run verify
+
       - name: Format check
         run: npm run format:check
 

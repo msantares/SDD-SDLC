@@ -1,7 +1,7 @@
 ---
 id: 26-dev-tools-tests
 title: Тесты безопасности плагина dev-tools и вынос чистых функций
-status: draft
+status: implemented
 owner: msantares
 created: 2026-12-23
 ---

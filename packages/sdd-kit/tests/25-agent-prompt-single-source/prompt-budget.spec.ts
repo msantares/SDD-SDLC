@@ -13,9 +13,10 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '
 /**
  * Порог бюджета инструкций в символах (спека 25, AC-3): фактический объём
  * 14 файлов инструкций после зачистки дублей. Повышение порога — только вместе
- * с правкой промптов в той же задаче.
+ * с правкой промптов в той же задаче. 56414 → 56719: ссылка на guard-модуль в
+ * `docs/rules/dev_tools.md` (спека 26, задача 5).
  */
-const INSTRUCTION_BUDGET = 56414;
+const INSTRUCTION_BUDGET = 56719;
 
 function read(relPath: string): string {
   return readFileSync(resolve(REPO_ROOT, relPath), 'utf8');

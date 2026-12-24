@@ -1,9 +1,18 @@
 import { Plugin } from '@opencode/plugin';
 import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { delimiter, dirname, join, resolve, sep } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
-const MAX_OUTPUT = 40_000;
+// Чистые проверки безопасности вынесены в модуль без рантайм-зависимостей,
+// чтобы их можно было проверить мета-тестами (спека 26, AC-1).
+import {
+  GIT_FORBIDDEN_ARGS,
+  asStringArray,
+  isSafeArg,
+  resolveInsideProject,
+  truncate,
+} from '../../packages/sdd-kit/src/dev-tools-guard.mjs';
+
 const MAX_BUFFER = 10 * 1024 * 1024;
 const GIT_TIMEOUT_MS = 60_000;
 const NPM_TIMEOUT_MS = 600_000;
@@ -23,20 +32,6 @@ const GIT_SUBCOMMANDS = [
   'branch',
   'stash',
 ] as const;
-
-// Options that write files, run external programs or block on an editor.
-const GIT_FORBIDDEN_ARGS = [
-  /^--output(=|$)/,
-  /^--ext-diff$/,
-  /^--no-index$/,
-  /^--textconv$/,
-  /^--filters$/,
-  /^--exec(=|$)/,
-  /^--edit-description$/,
-  /^--open-files-in-pager/,
-  /^-O/,
-  /^--paginate$/,
-];
 
 const NPM_SCRIPTS = [
   'spec:check',
@@ -59,16 +54,6 @@ const NPM_SCRIPTS = [
 
 // Scripts that may take positional arguments forwarded to the underlying tool.
 const NPM_SCRIPTS_WITH_ARGS = new Set(['test', 'test:ci', 'lint', 'format', 'format:check']);
-
-function truncate(text: string, limit = MAX_OUTPUT): string {
-  if (text.length <= limit) return text;
-  const headLen = Math.floor(limit * 0.4);
-  const tailLen = Math.floor(limit * 0.55);
-  const head = text.slice(0, headLen);
-  const tail = text.slice(text.length - tailLen);
-  const skipped = text.length - head.length - tail.length;
-  return `${head}\n... [truncated ${skipped} chars] ...\n${tail}`;
-}
 
 function formatResult(command: string, code: number, stdout: string, stderr: string): string {
   const out = [stdout.trim(), stderr.trim()].filter(Boolean).join('\n');
@@ -132,27 +117,6 @@ function runWithInput(
     child.on('close', (code) => finish(typeof code === 'number' ? code : 1));
     child.stdin?.end(input, 'utf8');
   });
-}
-
-// Reject anything that could smuggle a second command or a shell metacharacter.
-const SHELL_METACHARS = /[;&|`$<>{}\n\r]/;
-
-function isSafeArg(arg: string): boolean {
-  if (arg.length === 0 || arg.length > 500) return false;
-  if (SHELL_METACHARS.test(arg)) return false;
-  if (arg.startsWith('-')) return false; // no options here, only paths / globs
-  return true;
-}
-
-function resolveInsideProject(root: string, rel: string): string | null {
-  const abs = resolve(root, rel);
-  const norm = abs.endsWith(sep) ? abs.slice(0, -1) : abs;
-  if (norm === root || norm.startsWith(root + sep)) return norm;
-  return null;
-}
-
-function asStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.map(String) : [];
 }
 
 function findOnPath(names: string[], extraDirs: string[] = []): string | null {

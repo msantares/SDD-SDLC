@@ -28,6 +28,7 @@
   "packages/sdd-kit/tests/24-tdd-red-phase-evidence/test-source.spec.ts": 8,
   "packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-budget.spec.ts": 6,
   "packages/sdd-kit/tests/25-agent-prompt-single-source/prompt-consistency.spec.ts": 6,
+  "packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts": 15,
   "packages/sdd-kit/tests/3-single-source-regulation/docs.spec.ts": 6,
   "packages/sdd-kit/tests/4-agent-model/agent-model.spec.ts": 10,
   "packages/sdd-kit/tests/4-agent-model/codeowners.spec.ts": 1,

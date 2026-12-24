@@ -231,12 +231,12 @@
 
 | Критерий | Тесты |
 | --- | --- |
-| 1 | — |
-| 2 | — |
-| 3 | — |
-| 4 | — |
-| 5 | — |
-| 6 | — |
+| 1 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
+| 2 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
+| 3 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
+| 4 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
+| 5 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
+| 6 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
 
 ## 3-single-source-regulation
 

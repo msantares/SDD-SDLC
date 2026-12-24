@@ -13,6 +13,8 @@
 
 ## Ограничения
 
+Чистые проверки безопасности (`isSafeArg`, `resolveInsideProject`, `GIT_FORBIDDEN_ARGS`, `truncate`, `asStringArray`) вынесены в `packages/sdd-kit/src/dev-tools-guard.mjs` и покрыты мета-тестами (`packages/sdd-kit/tests/26-dev-tools-tests/`). Плагин `.opencode/plugins/dev-tools.ts` только импортирует их.
+
 - Пути — только относительно корня проекта; выход наружу отклоняется.
 - В путях запрещены shell-метасимволы (`;&|$<>{}` и перевод строки) и опции, начинающиеся с `-`.
 - Каждый вызов проверяется правами агента по отдельному action `dev_tools` (не `shell`) по строке команды вида `npm run …`, `git …`, `ng test --no-watch --include=…`, `npx prettier …`, `node --check …`, `node packages/sdd-kit/src/cloudflare-error-parser.mjs …`. Поэтому в frontmatter агента нужны `dev_tools '*' → deny` и allow-правила под эти префиксы; shell при этом остаётся полностью запрещён.

@@ -1,0 +1,11 @@
+{
+  "spec": "27-agent-context-pipeline",
+  "task": 19,
+  "tests": [
+    "packages/sdd-kit/tests/27-agent-context-pipeline/task-brief.spec.ts",
+    "packages/sdd-kit/tests/27-agent-context-pipeline/agent-report.spec.ts",
+    "packages/sdd-kit/tests/27-agent-context-pipeline/pipeline-state.spec.ts"
+  ],
+  "exitCode": 1,
+  "at": "2026-12-25T12:57:00Z"
+}

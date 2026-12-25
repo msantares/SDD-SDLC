@@ -26,8 +26,10 @@ describe('001 — TDD Lifecycle Guard Permissions', () => {
 
   it('AC-3: sdd-test is prohibited from editing source code files', () => {
     const content = readAgent('sdd-test');
+    // Правило вынесено в единый модуль docs/rules/file-ops.md (спека 27, AC-5).
+    const fileOps = readFileSync(resolve(process.cwd(), 'docs/rules/file-ops.md'), 'utf8');
 
-    expect(content).toMatch(/Запрещено редактирование файлов в директории `apps\/web\/src\/\*\*`/);
+    expect(fileOps).toMatch(/Запрещено редактирование файлов в директории `apps\/web\/src\/\*\*`/);
     // Разрешены только тестовые пути: `apps/web/src/**` целиком не входит в allow.
     expect(content).not.toMatch(/resource:\s*'apps\/web\/src\/\*\*'\s*\n\s*effect:\s*allow/);
   });

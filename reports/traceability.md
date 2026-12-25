@@ -238,6 +238,24 @@
 | 5 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
 | 6 | `packages/sdd-kit/tests/26-dev-tools-tests/dev-tools-guard.spec.ts` |
 
+## 27-agent-context-pipeline
+
+| Критерий | Тесты |
+| --- | --- |
+| 1 | `packages/sdd-kit/tests/27-agent-context-pipeline/task-brief.spec.ts` |
+| 2 | `packages/sdd-kit/tests/27-agent-context-pipeline/delegation.spec.ts` |
+| 3 | `packages/sdd-kit/tests/27-agent-context-pipeline/agent-report.spec.ts` |
+| 4 | `packages/sdd-kit/tests/27-agent-context-pipeline/pipeline-state.spec.ts` |
+| 5 | `packages/sdd-kit/tests/27-agent-context-pipeline/start-context.spec.ts` |
+| 6 | `packages/sdd-kit/tests/27-agent-context-pipeline/delegation.spec.ts`, `packages/sdd-kit/tests/27-agent-context-pipeline/pipeline-state.spec.ts` |
+| 7 | `packages/sdd-kit/tests/27-agent-context-pipeline/delegation.spec.ts`, `packages/sdd-kit/tests/27-agent-context-pipeline/start-context.spec.ts` |
+| 8 | `packages/sdd-kit/tests/27-agent-context-pipeline/start-context.spec.ts` |
+| 9 | `packages/sdd-kit/tests/27-agent-context-pipeline/report-evidence.spec.ts` |
+| 10 | `packages/sdd-kit/tests/27-agent-context-pipeline/rule-links.spec.ts` |
+| 11 | `packages/sdd-kit/tests/27-agent-context-pipeline/report-evidence.spec.ts` |
+| 12 | `packages/sdd-kit/tests/27-agent-context-pipeline/delegation.spec.ts` |
+| 13 | `packages/sdd-kit/tests/27-agent-context-pipeline/semantic-duplicates.spec.ts` |
+
 ## 3-single-source-regulation
 
 | Критерий | Тесты |

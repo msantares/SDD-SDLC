@@ -125,7 +125,10 @@ describe('AC-4: сохранность текстов ошибок', () => {
 
   it('AC-4: SKILL.md ссылается на существующий путь правила', () => {
     const skill = readFileSync(join(REPO_ROOT, '.opencode/skills/sdd/SKILL.md'), 'utf8');
-    const line = skill.split(/\r?\n/)[118] ?? '';
+    const line =
+      skill
+        .split(/\r?\n/)
+        .find((candidate) => candidate.includes('`packages/sdd-kit/src/sdd-gate.mjs`')) ?? '';
     const match = /`([^`]+)`/.exec(line);
     expect(match).not.toBeNull();
     const target = (match?.[1] ?? '').split('#')[0];

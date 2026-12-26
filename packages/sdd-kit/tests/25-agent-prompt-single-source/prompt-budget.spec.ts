@@ -11,13 +11,14 @@ import { checkLiteralDuplicates } from '../../src/sdd-gate.mjs';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 
 /**
- * Порог бюджета инструкций в символах (спека 25, AC-3): потолок 56719 для
- * 17 файлов инструкций после выноса правил работы с файлами в
- * `docs/rules/file-ops.md` (AC-5) и справочных разделов в
- * `docs/rules/delegation.md` и `docs/rules/implementation.md` (AC-8).
+ * Порог бюджета инструкций в символах (спека 25, AC-3): потолок 58854 для
+ * 18 файлов инструкций после выноса правил работы с файлами в
+ * `docs/rules/file-ops.md` (AC-5), справочных разделов в
+ * `docs/rules/delegation.md` и `docs/rules/implementation.md` (AC-8) и
+ * подключения Angular MCP в `docs/rules/mcp.md` (спека 28, AC-5).
  * Повышение порога — только вместе с правкой промптов в той же задаче.
  */
-const INSTRUCTION_BUDGET = 56719;
+const INSTRUCTION_BUDGET = 58854;
 
 function read(relPath: string): string {
   return readFileSync(resolve(REPO_ROOT, relPath), 'utf8');
@@ -139,7 +140,7 @@ describe('AC-3: бюджет инструкций', () => {
     ).toBeLessThanOrEqual(INSTRUCTION_BUDGET);
   });
 
-  it('AC-3: замер покрывает 17 файлов инструкций', () => {
+  it('AC-3: замер покрывает 18 файлов инструкций', () => {
     const files = instructionFiles();
 
     expect(files).toContain('AGENTS.md');
@@ -147,6 +148,7 @@ describe('AC-3: бюджет инструкций', () => {
     expect(files).toContain('docs/rules/file-ops.md');
     expect(files).toContain('docs/rules/delegation.md');
     expect(files).toContain('docs/rules/implementation.md');
-    expect(files.length).toBe(17);
+    expect(files).toContain('docs/rules/mcp.md');
+    expect(files.length).toBe(18);
   });
 });

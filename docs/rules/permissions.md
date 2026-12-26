@@ -105,3 +105,17 @@ Frontmatter `.opencode/agents/*.md` — исполняемая конфигур�
   - `format_paths`
   - `node_check`
   - `parse_log`
+
+## Angular MCP (глобальные правила `angular_*`)
+
+Глобальные правила в `opencode.jsonc` (спека 28), действуют на все сессии и агентов:
+
+- `angular_*` → `deny` по умолчанию.
+- `allow` только на три инструмента чтения: `angular_search_documentation`,
+  `angular_get_best_practices`, `angular_list_projects`.
+- Пишущие инструменты MCP (`run_target`, `devserver_start`, `devserver_stop`,
+  `devserver_wait_for_build`, `onpush_zoneless_migration`, `ai_tutor`) агентам запрещены.
+- Сервер запускается с `--read-only` — это первая линия защиты; правила выше — вторая.
+
+Подразделы агентов выше этих правил не меняют: frontmatter `.opencode/agents/*.md`
+allow на `angular_*` не содержит.

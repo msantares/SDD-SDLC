@@ -13,6 +13,20 @@
   "default_agent": "sdd-orchestrator",
 
   // ─────────────────────────────────────────────────────────────────────
+  // Angular MCP-сервер (спека 28). --read-only не регистрирует run_target,
+  // devserver_start, devserver_stop; правила angular_* в permissions ниже
+  // ограничивают доступ агентов тремя инструментами чтения.
+  // ─────────────────────────────────────────────────────────────────────
+  "mcp": {
+    "servers": {
+      "angular": {
+        "type": "local",
+        "command": ["npx", "-y", "@angular/cli", "mcp", "--read-only"],
+      },
+    },
+  },
+
+  // ─────────────────────────────────────────────────────────────────────
   // Бюджет автосжатия контекста.
   // Окно модели — 65536 (OLLAMA_CONTEXT_LENGTH). Инструкции (AGENTS.md,
   // SKILL.md, промпт агента), системный промпт и схемы инструментов съедают
@@ -88,6 +102,16 @@
     { "action": "edit", "resource": "*package.json*", "effect": "ask" },
     { "action": "edit", "resource": "*SKILL.md*", "effect": "ask" },
     { "action": "edit", "resource": "*.opencode/*", "effect": "ask" },
+
+    // ── Angular MCP (спека 28) ──────────────────────────────────────────────
+    // Сервер запущен с --read-only, но правила нужны как вторая линия защиты и
+    // на случай запуска без флага: deny по умолчанию, allow только на три
+    // инструмента чтения. Пишущие инструменты (run_target, devserver_*,
+    // onpush_zoneless_migration, ai_tutor) агентам запрещены.
+    { "action": "angular_*", "resource": "*", "effect": "deny" },
+    { "action": "angular_search_documentation", "resource": "*", "effect": "allow" },
+    { "action": "angular_get_best_practices", "resource": "*", "effect": "allow" },
+    { "action": "angular_list_projects", "resource": "*", "effect": "allow" },
   ],
 
   // ─────────────────────────────────────────────────────────────────────

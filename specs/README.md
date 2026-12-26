@@ -2,7 +2,7 @@
 
 > Файл генерируется `npm run specs:index`. Не редактируй вручную.
 
-Активных: 26, архивных: 1.
+Активных: 27, архивных: 1.
 
 ## Активные
 
@@ -34,6 +34,7 @@
 | [25-agent-prompt-single-source](25-agent-prompt-single-source/spec.md) | implemented | Один источник правил для агентов, бюджет промптов и синхронная цепочка verify |
 | [26-dev-tools-tests](26-dev-tools-tests/spec.md) | implemented | Тесты безопасности плагина dev-tools и вынос чистых функций |
 | [27-agent-context-pipeline](27-agent-context-pipeline/spec.md) | implemented | Конвейер контекста — бриф задачи, машинный отчёт и внешнее состояние |
+| [28-angular-mcp](28-angular-mcp/spec.md) | implemented | Angular MCP-сервер в OpenCode |
 
 ## Архив
 

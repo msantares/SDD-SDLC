@@ -13,16 +13,16 @@ const BACKTICK = String.fromCharCode(96);
  * `docs/rules/file-ops.md`) в стартовый контекст не входят.
  */
 const START_CONTEXT_BUDGET: Record<string, number> = {
-  'sdd-orchestrator': 17000,
+  'sdd-orchestrator': 17602,
   'sdd-spec': 11300,
-  'sdd-impl': 14750,
+  'sdd-impl': 15339,
   'sdd-test': 11050,
   'sdd-review': 7800,
   'sdd-verify': 11300,
 };
 
 /** Суммарный бюджет инструкций (спека 27, AC-5). */
-const INSTRUCTION_BUDGET = 56719;
+const INSTRUCTION_BUDGET = 58854;
 
 function read(relPath: string): string {
   return readFileSync(resolve(REPO_ROOT, relPath), 'utf8');

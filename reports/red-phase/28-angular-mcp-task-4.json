@@ -1,0 +1,7 @@
+{
+  "spec": "28-angular-mcp",
+  "task": 4,
+  "tests": ["packages/sdd-kit/tests/28-angular-mcp/mcp-permissions.spec.ts"],
+  "exitCode": 1,
+  "at": "2026-12-26T17:14:00Z"
+}

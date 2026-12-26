@@ -36,7 +36,10 @@ Frontmatter `.opencode/agents/*.md` — исполняемая конфигур�
 
 ### sdd-orchestrator
 
-Ни правок, ни команд: разрешён только вызов субагентов `sdd-*` (сам себя не вызывает).
+- `reports/pipeline/**` — состояние конвейера (шаг и число кругов)
+- `node packages/sdd-kit/src/task-brief.mjs *` — сборка брифа задачи
+
+Разрешён только вызов субагентов `sdd-*` (сам себя не вызывает).
 
 ### sdd-review
 
@@ -91,12 +94,6 @@ Frontmatter `.opencode/agents/*.md` — исполняемая конфигур�
 - `npx prettier --check *`
 - `node --check *`
 - `node packages/sdd-kit/src/cloudflare-error-parser.mjs *`
-
-## General Restrictions
-
-- **Dependencies & CI**: Do not modify dependency versions, the lock file, or CI configurations without a specific task.
-- **Test Integrity**: Do not delete or weaken existing tests.
-- **Scope**: Do not add features not requested or expand the scope beyond the "Out of Scope" section in the specification.
 
 ## Tool Restrictions
 

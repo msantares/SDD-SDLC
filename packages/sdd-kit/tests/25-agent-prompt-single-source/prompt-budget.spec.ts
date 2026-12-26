@@ -11,10 +11,11 @@ import { checkLiteralDuplicates } from '../../src/sdd-gate.mjs';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 
 /**
- * Порог бюджета инструкций в символах (спека 25, AC-3): фактический объём
- * 14 файлов инструкций после зачистки дублей. Повышение порога — только вместе
- * с правкой промптов в той же задаче. 56414 → 56719: ссылка на guard-модуль в
- * `docs/rules/dev_tools.md` (спека 26, задача 5).
+ * Порог бюджета инструкций в символах (спека 25, AC-3): потолок 56719 для
+ * 17 файлов инструкций после выноса правил работы с файлами в
+ * `docs/rules/file-ops.md` (AC-5) и справочных разделов в
+ * `docs/rules/delegation.md` и `docs/rules/implementation.md` (AC-8).
+ * Повышение порога — только вместе с правкой промптов в той же задаче.
  */
 const INSTRUCTION_BUDGET = 56719;
 
@@ -69,14 +70,14 @@ describe('AC-1: делегирование — ответственность о
     expect(impl).not.toContain('Структура промпта');
   });
 
-  it('AC-1: правила формирования промпта субагента живут в sdd-orchestrator.md', () => {
-    const orchestrator = read('.opencode/agents/sdd-orchestrator.md');
+  it('AC-1: правила формирования промпта субагента живут в docs/rules/delegation.md', () => {
+    const delegation = read('docs/rules/delegation.md');
 
-    expect(orchestrator).toContain('Протокол делегирования задач');
-    expect(orchestrator).toContain('Атомарность задачи');
-    expect(orchestrator).toContain('Структура промпта');
-    expect(orchestrator).toContain('Минимизация галлюцинаций');
-    expect(orchestrator).toContain('Обработка ошибок');
+    expect(delegation).toContain('Протокол делегирования задач');
+    expect(delegation).toContain('Атомарность задачи');
+    expect(delegation).toContain('Структура промпта');
+    expect(delegation).toContain('Минимизация галлюцинаций');
+    expect(delegation).toContain('Обработка ошибок');
   });
 });
 
@@ -138,11 +139,14 @@ describe('AC-3: бюджет инструкций', () => {
     ).toBeLessThanOrEqual(INSTRUCTION_BUDGET);
   });
 
-  it('AC-3: замер покрывает 14 файлов инструкций', () => {
+  it('AC-3: замер покрывает 17 файлов инструкций', () => {
     const files = instructionFiles();
 
     expect(files).toContain('AGENTS.md');
     expect(files).toContain('.opencode/skills/sdd/SKILL.md');
-    expect(files.length).toBe(14);
+    expect(files).toContain('docs/rules/file-ops.md');
+    expect(files).toContain('docs/rules/delegation.md');
+    expect(files).toContain('docs/rules/implementation.md');
+    expect(files.length).toBe(17);
   });
 });

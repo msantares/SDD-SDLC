@@ -10,6 +10,7 @@
 - `format_paths`: prettier на конкретные пути: `paths: [...]`, `check: true` — только проверка (`--check`), иначе `--write`.
 - `node_check`: синтаксис скрипта: `path: "packages/sdd-kit/src/x.mjs"` → `node --check`.
 - `parse_log`: разбор лога через `packages/sdd-kit/src/cloudflare-error-parser.mjs`: ровно один из `path` (файл в проекте) или `text` (сырой текст лога).
+- `task_brief`: бриф задачи: `spec` (имя каталога спеки), `task` (номер), опционально `files` (пути) → запускает `packages/sdd-kit/src/task-brief.mjs` и пишет `reports/briefs/<номер>-task-<N>.md`, возвращает путь к брифу.
 
 ## Ограничения
 

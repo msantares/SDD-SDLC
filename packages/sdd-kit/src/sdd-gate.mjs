@@ -23,9 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { BASELINE_NAME, collectTestFiles, countTests } from './count-tests.mjs';
 import { codeOnly } from './test-source.mjs';
 import {
-  AC_ID_PATTERN,
   OPEN_QUESTIONS_PATTERN,
-  RANGE_PATTERNS,
   STATUS_PATTERN,
   TASK_LINE_PATTERN,
   extractAcIds,
@@ -34,6 +32,7 @@ import {
   extractTestAcIds,
   hasJsonFlag,
   isValidSpecDirName,
+  mentionedAcIds,
   parseRoot,
 } from './spec-parse.mjs';
 
@@ -88,17 +87,8 @@ function checkStatusAgainstTasks(status, tasks, file) {
 function collectMentionedIds(tasks) {
   const mentioned = new Set();
   for (const task of tasks) {
-    for (const pattern of RANGE_PATTERNS) {
-      for (const match of task.line.matchAll(pattern)) {
-        const from = Number(match[1]);
-        const to = Number(match[2]);
-        for (let n = Math.min(from, to); n <= Math.max(from, to); n++) {
-          mentioned.add(String(n));
-        }
-      }
-    }
-    for (const match of task.line.matchAll(AC_ID_PATTERN)) {
-      mentioned.add(match[1]);
+    for (const id of mentionedAcIds(task.line)) {
+      mentioned.add(String(id));
     }
   }
   return mentioned;
@@ -239,6 +229,133 @@ export async function checkLiteralDuplicates(root) {
     }
   }
 
+  return errors;
+}
+
+const RULE_LINK_PATTERN = /docs\/rules\/([A-Za-z0-9._-]+\.md)/g;
+
+/**
+ * Проверяет, что ссылки `docs/rules/<имя>.md` в теле промптов агентов ведут на
+ * существующие модули (спека 27, AC-10). Ошибка содержит путь файла и строку.
+ * @param {string} root
+ * @returns {Promise<string[]>}
+ */
+export async function checkRuleLinks(root) {
+  const agentsDir = join(root, '.opencode', 'agents');
+  if (!existsSync(agentsDir)) {
+    return [];
+  }
+  let names;
+  try {
+    names = (await readdir(agentsDir)).filter((name) => name.endsWith('.md')).sort();
+  } catch {
+    return [];
+  }
+
+  const errors = [];
+  for (const name of names) {
+    let content;
+    try {
+      content = await readFile(join(agentsDir, name), 'utf8');
+    } catch {
+      continue;
+    }
+    const lines = content.split(/\r?\n/);
+    let start = 0;
+    if (lines[0] === '---') {
+      const close = lines.indexOf('---', 1);
+      if (close !== -1) {
+        start = close + 1;
+      }
+    }
+    for (let index = start; index < lines.length; index++) {
+      for (const match of lines[index].matchAll(RULE_LINK_PATTERN)) {
+        const target = `docs/rules/${match[1]}`;
+        if (!existsSync(join(root, target))) {
+          errors.push(
+            err(
+              `.opencode/agents/${name}:${index + 1}`,
+              `ссылка ${target} ведёт на отсутствующий файл`,
+            ),
+          );
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+const SEMANTIC_MIN_WORD_LENGTH = 6;
+
+function semanticKey(line) {
+  const words = line
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= SEMANTIC_MIN_WORD_LENGTH);
+  if (words.length === 0) {
+    return null;
+  }
+  return [...new Set(words)].sort().join(' ');
+}
+
+/**
+ * Ищет семантические дубли строк (спека 27, AC-13): одинаковый набор значимых
+ * слов (длина ≥ 6, без регистра, пунктуации и порядка) в строках ≥ 40 символов
+ * из разных файлов промптов и модулей `docs/rules/*.md`.
+ * @param {string} root
+ * @returns {Promise<string[]>}
+ */
+export async function checkSemanticDuplicates(root) {
+  const agentsDir = join(root, '.opencode', 'agents');
+  const rulesDir = join(root, 'docs', 'rules');
+  const files = [];
+  try {
+    for (const name of (await readdir(agentsDir)).filter((n) => n.endsWith('.md')).sort()) {
+      files.push({ file: `.opencode/agents/${name}`, path: join(agentsDir, name), strip: true });
+    }
+  } catch {
+    // нет каталога промптов — проверять нечего
+  }
+  try {
+    for (const name of (await readdir(rulesDir)).filter((n) => n.endsWith('.md')).sort()) {
+      files.push({ file: `docs/rules/${name}`, path: join(rulesDir, name), strip: false });
+    }
+  } catch {
+    // нет каталога модулей — проверять нечего
+  }
+
+  const seen = new Map();
+  const errors = [];
+  for (const entry of files) {
+    let content;
+    try {
+      content = await readFile(entry.path, 'utf8');
+    } catch {
+      continue;
+    }
+    const body = entry.strip ? stripFrontmatter(content).body : content;
+    for (const rawLine of body.split(/\r?\n/)) {
+      const line = normalizeLine(rawLine);
+      // Те же фильтры, что и у дословных дублей: строки короче 40 символов и
+      // ссылки на единственный источник (SKILL.md / AGENTS.md) не сравниваются.
+      if (!isComparableLine(line)) {
+        continue;
+      }
+      const key = semanticKey(line);
+      if (key === null) {
+        continue;
+      }
+      const previous = seen.get(key);
+      if (previous === undefined) {
+        seen.set(key, { file: entry.file, line });
+        continue;
+      }
+      if (previous.file === entry.file) {
+        continue;
+      }
+      errors.push(err(entry.file, `семантический дубль строки из ${previous.file}: "${line}"`));
+    }
+  }
   return errors;
 }
 
@@ -871,6 +988,8 @@ export async function collectErrors(root) {
   errors.push(...(await checkAgents(root)));
   errors.push(...(await checkCommands(root)));
   errors.push(...(await checkLiteralDuplicates(root)));
+  errors.push(...(await checkRuleLinks(root)));
+  errors.push(...(await checkSemanticDuplicates(root)));
 
   const specsDir = join(root, 'specs');
   let entries;

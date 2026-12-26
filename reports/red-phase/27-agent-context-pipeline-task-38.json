@@ -1,0 +1,7 @@
+{
+  "spec": "27-agent-context-pipeline",
+  "task": 38,
+  "tests": ["packages/sdd-kit/tests/27-agent-context-pipeline/semantic-duplicates.spec.ts"],
+  "exitCode": 1,
+  "at": "2026-12-25T11:40:00Z"
+}

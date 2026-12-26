@@ -153,6 +153,29 @@ export function extractAcIds(specText) {
 }
 
 /**
+ * Идентификаторы AC, упомянутые в строке задачи: одиночные `AC-N` и диапазоны
+ * `AC-2…AC-6` / `AC-2-AC-6` (спека 27, AC-1).
+ * @param {string} taskLine
+ * @returns {number[]}
+ */
+export function mentionedAcIds(taskLine) {
+  const ids = new Set();
+  for (const pattern of RANGE_PATTERNS) {
+    for (const match of taskLine.matchAll(pattern)) {
+      const from = Number(match[1]);
+      const to = Number(match[2]);
+      for (let n = Math.min(from, to); n <= Math.max(from, to); n++) {
+        ids.add(n);
+      }
+    }
+  }
+  for (const match of taskLine.matchAll(AC_ID_PATTERN)) {
+    ids.add(Number(match[1]));
+  }
+  return [...ids].sort((a, b) => a - b);
+}
+
+/**
  * Идентификаторы спеки из объявлений `// spec: …` в первых 20 строках файла.
  * @param {string} text
  * @returns {string[]}

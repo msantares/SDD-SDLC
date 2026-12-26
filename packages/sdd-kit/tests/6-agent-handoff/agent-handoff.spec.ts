@@ -37,10 +37,12 @@ describe('Agent handoff and machine verdict (AC-1..AC-5)', () => {
   });
 
   it('AC-4: sdd-impl re-reads file after write', () => {
-    const implAgent = readAgent('sdd-impl');
+    // Правило вынесено в единый модуль docs/rules/file-ops.md (спека 27, AC-5):
+    // в промпте агента остаётся только ссылка на модуль.
+    const fileOps = readFileSync(resolve(process.cwd(), 'docs/rules/file-ops.md'), 'utf8');
 
-    expect(implAgent).toMatch(/перечитай файл|перечитывает файл/);
-    expect(implAgent).toMatch(/не усечён/);
+    expect(fileOps).toMatch(/перечитай файл|перечитывает файл/);
+    expect(fileOps).toMatch(/не усечён/);
   });
 
   it('AC-5: sdd-spec does not copy types to spec', () => {

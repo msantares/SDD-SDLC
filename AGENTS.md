@@ -48,14 +48,17 @@ Documentation Root: docs/rules/
 
 ## Knowledge Map
 
-| Агент              | Модули                                             |
-| ------------------ | -------------------------------------------------- |
-| `sdd-orchestrator` | `workflow`, `permissions`                          |
-| `sdd-spec`         | `workflow`, `dev_tools`                            |
-| `sdd-impl`         | `permissions`, `angular`, `typescript`, `workflow` |
-| `sdd-test`         | `testing`, `angular`                               |
-| `sdd-review`       | `workflow`                                         |
-| `sdd-verify`       | `workflow`, `dev_tools`                            |
+| Агент              | Модули                                             | Справочные                   |
+| ------------------ | -------------------------------------------------- | ---------------------------- |
+| `sdd-orchestrator` | `workflow`, `permissions`                          | `delegation`                 |
+| `sdd-spec`         | `workflow`, `dev_tools`                            |                              |
+| `sdd-impl`         | `permissions`, `angular`, `typescript`, `workflow` | `file-ops`, `implementation` |
+| `sdd-test`         | `testing`, `angular`                               | `file-ops`                   |
+| `sdd-review`       | `workflow`                                         |                              |
+| `sdd-verify`       | `workflow`, `dev_tools`                            |                              |
 
 Каждый агент читает перечисленные модули перед работой. Модули — единый источник:
 не дублируй их текст в промптах агентов.
+
+Справочные модули читаются по ссылке из промпта, когда задача их требует; в
+стартовый контекст они не входят.

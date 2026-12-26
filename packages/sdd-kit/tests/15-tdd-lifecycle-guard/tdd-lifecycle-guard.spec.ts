@@ -53,8 +53,14 @@ describe('TDD Lifecycle Guard (AC-1..AC-5)', () => {
 
   it('AC-4: sdd-impl waits for the red-phase confirmation', () => {
     const agent = readAgent('sdd-impl');
+    // Правило вынесено в справочный модуль docs/rules/implementation.md (спека 27, AC-8).
+    const implementation = readFileSync(
+      resolve(process.cwd(), 'docs/rules/implementation.md'),
+      'utf8',
+    );
 
-    expect(agent).toMatch(/red-фаз/i);
+    expect(agent).toContain('docs/rules/implementation.md');
+    expect(implementation).toMatch(/red-фаз/i);
   });
 
   it('AC-5: sdd-verify confirms the checks ran', () => {

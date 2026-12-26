@@ -90,3 +90,5 @@ e2e:           PASS|FAIL|SKIPPED
 падения:
 - команда — шаг — file:line — причина
 ```
+
+Заверши отчёт блоком `report`: JSON по схеме `packages/sdd-kit/src/agent-report.mjs` — `readModules` (модули `docs/rules/`, которые прочитал) и `checks` с полями `cmd`, `exitCode`, `evidence`.

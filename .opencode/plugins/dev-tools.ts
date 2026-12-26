@@ -12,6 +12,7 @@ import {
   resolveInsideProject,
   truncate,
 } from '../../packages/sdd-kit/src/dev-tools-guard.mjs';
+import { isValidSpecDirName } from '../../packages/sdd-kit/src/spec-parse.mjs';
 
 const MAX_BUFFER = 10 * 1024 * 1024;
 const GIT_TIMEOUT_MS = 60_000;
@@ -524,6 +525,77 @@ export default Plugin.define({
             [...runner.prefix, script],
             cwd,
             log,
+            GIT_TIMEOUT_MS,
+          );
+          return { content: formatResult(command, res.code, res.stdout, res.stderr) };
+        },
+      });
+
+      editor.add({
+        name: 'task_brief',
+        description:
+          'Generate a task brief markdown file from the spec data without a shell: ' +
+          'runs packages/sdd-kit/src/task-brief.mjs and writes reports/briefs/<spec>-task-<N>.md. ' +
+          'Pass the spec directory name and the task number; returns the brief path.',
+        input: {
+          type: 'object',
+          properties: {
+            spec: {
+              type: 'string',
+              description: 'Spec directory name, e.g. "27-agent-context-pipeline".',
+            },
+            task: {
+              type: 'number',
+              description: 'Task number from tasks.md.',
+            },
+            files: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Project-relative files the task touches (optional).',
+            },
+          },
+          required: ['spec', 'task'],
+          additionalProperties: false,
+        },
+        options: { codemode: false },
+        execute: async (input, context) => {
+          const spec = String((input as { spec?: unknown }).spec ?? '');
+          const rawTask = (input as { task?: unknown }).task;
+          const task = Number(rawTask);
+          if (!isValidSpecDirName(spec)) {
+            return { content: `Invalid spec directory name: ${spec}` };
+          }
+          if (!Number.isInteger(task) || task < 1) {
+            return { content: `Invalid task number: ${String(rawTask)}` };
+          }
+          const files = asStringArray((input as { files?: unknown }).files);
+          for (const rel of files) {
+            if (!isSafeArg(rel)) {
+              return { content: `Path not allowed in task_brief: ${rel}` };
+            }
+            if (resolveInsideProject(cwd, rel) === null) {
+              return { content: `Path escapes the project directory: ${rel}` };
+            }
+          }
+
+          const script = join(cwd, 'packages', 'sdd-kit', 'src', 'task-brief.mjs');
+          if (!existsSync(script)) {
+            return { content: 'Brief generator not found: packages/sdd-kit/src/task-brief.mjs' };
+          }
+
+          const args = ['--spec', spec, '--task', String(task)];
+          if (files.length > 0) {
+            args.push('--files', files.join(','));
+          }
+          const command = `node packages/sdd-kit/src/task-brief.mjs ${args.join(' ')}`;
+          await assertPermission(context, command);
+
+          const runner = resolveNodeRunner();
+          if (!runner) return { content: 'node.exe not found in PATH' };
+          const res = await runFile(
+            runner.cmd,
+            [...runner.prefix, script, ...args],
+            cwd,
             GIT_TIMEOUT_MS,
           );
           return { content: formatResult(command, res.code, res.stdout, res.stderr) };
